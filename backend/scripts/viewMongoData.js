@@ -60,7 +60,7 @@ const viewData = async () => {
         Caregiver: b.caregiverName,
         Client: b.userName || b.clientName || 'N/A',
         Date: b.startDate || b.date,
-        Total: b.totalPrice !== undefined ? `Rs. ${b.totalPrice}` : b.total,
+        Total: b.totalPrice !== undefined ? `LKR ${b.totalPrice}` : b.total,
         Status: b.status
       }))
     );

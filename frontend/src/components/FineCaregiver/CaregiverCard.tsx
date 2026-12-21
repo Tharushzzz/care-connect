@@ -242,7 +242,7 @@ const CaregiverCard = ({
                       {caregiver.location || 'Colombo, Sri Lanka'}
                     </span>
                     <span>{caregiver.experience || '1 year experience'}</span>
-                    <span className="font-semibold text-slate-800">{caregiver.rate || 'Rs. 2,500/hr'}</span>
+                    <span className="font-semibold text-slate-800">{caregiver.rate || 'LKR 2,500/hr'}</span>
                   </div>
                 </div>
               </div>

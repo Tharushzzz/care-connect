@@ -250,7 +250,7 @@ export const CaregiverSchedule: React.FC = () => {
                     {/* Right: Amount */}
                     <div className="text-left lg:text-right shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
                       <div className="text-lg sm:text-xl font-bold text-slate-900">
-                        Rs. {b.totalPrice?.toLocaleString()}
+                        LKR {b.totalPrice?.toLocaleString()}
                       </div>
                       <div className="text-xs text-slate-400">Total Est.</div>
                     </div>
@@ -333,7 +333,7 @@ export const CaregiverSchedule: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <span className="text-lg font-bold text-[#0D9488]">
-                      Rs. {req.totalPrice?.toLocaleString()}
+                      LKR {req.totalPrice?.toLocaleString()}
                     </span>
                     <p className="text-xs text-slate-400">Total Booking</p>
                   </div>
@@ -379,7 +379,7 @@ export const CaregiverSchedule: React.FC = () => {
                   <p className="text-xs text-slate-500 mt-1">{b.startDate} • {b.startTime} - {b.endTime}</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-sm font-bold text-emerald-700">+Rs. {b.totalPrice?.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-emerald-700">+LKR {b.totalPrice?.toLocaleString()}</span>
                   <p className="text-[10px] text-slate-400">Completed</p>
                 </div>
               </div>

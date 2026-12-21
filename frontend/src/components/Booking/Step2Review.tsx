@@ -128,7 +128,7 @@ export const Step2Review: React.FC<Step2ReviewProps> = ({
               <div className="flex justify-between">
                 <span>Service & Platform Fee</span>
                 <span className="font-semibold text-[#0D182B]">
-                  Rs. 1,500.00
+                  LKR 1,500.00
                 </span>
               </div>
             </div>
@@ -138,7 +138,7 @@ export const Step2Review: React.FC<Step2ReviewProps> = ({
                 Total Due
               </span>
               <span className="text-2xl font-extrabold text-[#0B8BD8]">
-                Rs. 57,500.00
+                LKR 57,500.00
               </span>
             </div>
           </div>

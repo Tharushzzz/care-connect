@@ -63,7 +63,7 @@ const caregiverSchema = new mongoose.Schema(
     },
     rate: {
       type: String,
-      default: 'Rs. 3,000/hr',
+      default: 'LKR 3,000/hr',
     },
     availability: {
       type: String,

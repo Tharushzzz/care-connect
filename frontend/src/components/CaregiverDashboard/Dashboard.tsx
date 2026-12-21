@@ -191,7 +191,7 @@ export const CaregiverDashboard: React.FC = () => {
           </div>
           <div className="mt-4">
             <div className="text-2xl sm:text-3xl font-bold text-slate-900">
-              {isLoading ? '...' : `Rs. ${totalEarnings.toLocaleString()}`}
+              {isLoading ? '...' : `LKR ${totalEarnings.toLocaleString()}`}
             </div>
             <div className="text-xs font-medium text-slate-500 mt-0.5">Estimated earnings</div>
           </div>
@@ -289,7 +289,7 @@ export const CaregiverDashboard: React.FC = () => {
                         {shift.status}
                       </span>
                       <span className="text-[11px] font-bold text-teal-700 ml-auto">
-                        Rs. {shift.totalPrice?.toLocaleString()}
+                        LKR {shift.totalPrice?.toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -344,7 +344,7 @@ export const CaregiverDashboard: React.FC = () => {
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-base font-bold text-[#0D9488]">
-                        Rs. {req.totalPrice?.toLocaleString()}
+                        LKR {req.totalPrice?.toLocaleString()}
                       </div>
                       <div className="text-[11px] text-slate-400">{req.days || 1} day</div>
                     </div>

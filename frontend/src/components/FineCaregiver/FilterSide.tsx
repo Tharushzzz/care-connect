@@ -5,7 +5,7 @@ const filterGroups = [
   {
     key: 'rate',
     title: 'Hourly rate',
-    options: ['Any', 'Under Rs. 2,500/hr', 'Rs. 2,500 - Rs. 3,500/hr', 'Rs. 3,500+/hr'],
+    options: ['Any', 'Under LKR 2,500/hr', 'LKR 2,500 - LKR 3,500/hr', 'LKR 3,500+/hr'],
   },
   {
     key: 'experience',

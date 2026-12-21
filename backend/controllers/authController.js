@@ -79,7 +79,7 @@ export const registerUser = async (req, res) => {
             profileImage: user.avatar || '',
             location: req.body.location || 'Colombo, Sri Lanka',
             experience: user.experience ? `${user.experience} years experience` : '1 year experience',
-            rate: user.hourlyRate ? `Rs. ${Number(user.hourlyRate).toLocaleString()}/hr` : 'Rs. 2,500/hr',
+            rate: user.hourlyRate ? `LKR ${Number(user.hourlyRate).toLocaleString()}/hr` : 'LKR 2,500/hr',
             rating: 5.0,
             reviews: 0,
             availability: 'Available today',
@@ -244,7 +244,7 @@ export const updateUserProfile = async (req, res) => {
             if (updatedUser.title) caregiver.role = updatedUser.title;
             if (updatedUser.avatar !== undefined) caregiver.profileImage = updatedUser.avatar;
             if (updatedUser.experience) caregiver.experience = `${updatedUser.experience} years experience`;
-            if (updatedUser.hourlyRate) caregiver.rate = `Rs. ${Number(updatedUser.hourlyRate).toLocaleString()}/hr`;
+            if (updatedUser.hourlyRate) caregiver.rate = `LKR ${Number(updatedUser.hourlyRate).toLocaleString()}/hr`;
             if (updatedUser.bio) {
               caregiver.description = updatedUser.bio;
               caregiver.about = updatedUser.bio;
@@ -264,7 +264,7 @@ export const updateUserProfile = async (req, res) => {
               profileImage: updatedUser.avatar || '',
               location: req.body.location || 'Colombo, Sri Lanka',
               experience: updatedUser.experience ? `${updatedUser.experience} years experience` : '1 year experience',
-              rate: updatedUser.hourlyRate ? `Rs. ${Number(updatedUser.hourlyRate).toLocaleString()}/hr` : 'Rs. 2,500/hr',
+              rate: updatedUser.hourlyRate ? `LKR ${Number(updatedUser.hourlyRate).toLocaleString()}/hr` : 'LKR 2,500/hr',
               rating: 5.0,
               reviews: 0,
               availability: 'Available today',

@@ -39,7 +39,7 @@ export const CaregiverNotifications: React.FC = () => {
       id: '3',
       type: 'payment',
       title: 'Payment Received',
-      description: 'You received a payout of Rs. 42,000.00 to your bank account.',
+      description: 'You received a payout of LKR 42,000.00 to your bank account.',
       time: 'Yesterday',
       read: true
     },

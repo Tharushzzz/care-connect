@@ -242,7 +242,7 @@ const SignupInputs: React.FC<SignupInputsProps> = ({ role: controlledRole, onRol
               </div>
               <div className="space-y-1.5 flex-1">
                 <label className="block text-sm font-medium text-[#344054]">
-                  Hourly Rate ($)
+                  Hourly Rate (LKR)
                 </label>
                 <input
                   type="number"

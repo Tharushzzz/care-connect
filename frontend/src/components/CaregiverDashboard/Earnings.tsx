@@ -65,7 +65,7 @@ export const CaregiverEarnings: React.FC = () => {
     subtitle: `${b.serviceType} • ${b.bookingCode || 'BK'}`,
     date: b.startDate,
     status: b.status === 'Completed' ? 'Completed' : 'Pending',
-    amount: `+Rs. ${(b.totalPrice || 28000).toLocaleString()}`,
+    amount: `+LKR ${(b.totalPrice || 28000).toLocaleString()}`,
     isPayout: false,
   }));
 
@@ -108,7 +108,7 @@ export const CaregiverEarnings: React.FC = () => {
         <div className="relative overflow-hidden bg-[#0A3D37] text-white rounded-2xl p-6 shadow-sm border border-[#08332E] flex flex-col justify-between">
           {/* Watermark Currency */}
           <div className="absolute -right-3 -bottom-5 text-white/5 font-extrabold text-7xl pointer-events-none select-none">
-            Rs.
+            LKR
           </div>
 
           <div>
@@ -116,7 +116,7 @@ export const CaregiverEarnings: React.FC = () => {
               Available for Payout
             </span>
             <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white mt-2">
-              {isLoading ? '...' : `Rs. ${availablePayout.toLocaleString()}`}
+              {isLoading ? '...' : `LKR ${availablePayout.toLocaleString()}`}
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export const CaregiverEarnings: React.FC = () => {
               <span>Total Earnings</span>
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
-              {isLoading ? '...' : `Rs. ${totalEarnings.toLocaleString()}`}
+              {isLoading ? '...' : `LKR ${totalEarnings.toLocaleString()}`}
             </div>
           </div>
 
@@ -276,16 +276,16 @@ export const CaregiverEarnings: React.FC = () => {
                   Amount to withdraw
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">Rs.</span>
+                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">LKR</span>
                   <input
                     type="number"
                     defaultValue="24500.00"
                     max="24500"
                     step="100"
-                    className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600"
+                    className="w-full pl-11 pr-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">Available balance: Rs. 24,500.00</p>
+                <p className="text-[11px] text-slate-400 mt-1">Available balance: LKR 24,500.00</p>
               </div>
 
               {withdrawSuccess && (

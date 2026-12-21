@@ -41,7 +41,7 @@ const CaregiversData: Caregiver[] = [
     experience: '5 years experience',
     rating: 4.9,
     reviews: 124,
-    rate: 'Rs. 3,500/hr',
+    rate: 'LKR 3,500/hr',
     availability: 'Available today',
     availableDates: [
       'Aug 27, 2026',
@@ -106,7 +106,7 @@ const CaregiversData: Caregiver[] = [
     experience: '4 years experience',
     rating: 4.8,
     reviews: 96,
-    rate: 'Rs. 2,600/hr',
+    rate: 'LKR 2,600/hr',
     availability: 'Available tomorrow',
     availableDates: [
       'Aug 28, 2026',
@@ -171,7 +171,7 @@ const CaregiversData: Caregiver[] = [
     experience: '3 years experience',
     rating: 4.7,
     reviews: 82,
-    rate: 'Rs. 3,000/hr',
+    rate: 'LKR 3,000/hr',
     availability: 'Available this week',
     availableDates: [
       'Aug 29, 2026',

@@ -169,7 +169,7 @@ export const Step3Payment: React.FC<Step3PaymentProps> = ({
           className="px-8 py-2.5 rounded-xl bg-[#0B8BD8] hover:bg-[#0879B6] text-white text-sm font-bold shadow-md transition-colors cursor-pointer flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>Pay & Confirm Booking (Rs. 57,500.00)</span>
+          <span>Pay & Confirm Booking (LKR 57,500.00)</span>
         </button>
       </div>
     </div>

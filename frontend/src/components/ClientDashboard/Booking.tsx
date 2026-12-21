@@ -276,7 +276,7 @@ export const Booking: React.FC = () => {
                 <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-center shrink-0 gap-3 border-t lg:border-t-0 pt-4 lg:pt-0 border-gray-100">
                   <div className="text-left lg:text-right">
                     <span className="text-xs text-gray-400 block">Total Price</span>
-                    <span className="text-lg font-extrabold text-[#0D182B]">Rs. {booking.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    <span className="text-lg font-extrabold text-[#0D182B]">LKR {booking.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                   </div>
 
                   <div className="flex gap-2">

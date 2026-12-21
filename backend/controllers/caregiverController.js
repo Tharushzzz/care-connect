@@ -1,6 +1,9 @@
 import Caregiver from '../models/Caregiver.js';
 import User from '../models/User.js';
 
+const normalizeRateCurrency = (rate) =>
+  typeof rate === 'string' ? rate.replace(/^(Rs\.|\$)\s*/i, 'LKR ') : rate;
+
 // Sync caregiver accounts from User collection to Caregiver collection
 export const syncCaregiversFromUsers = async () => {
   try {
@@ -34,7 +37,7 @@ export const syncCaregiversFromUsers = async () => {
           profileImage: u.avatar || '',
           location: 'Colombo, Sri Lanka',
           experience: u.experience ? `${u.experience} years experience` : '1 year experience',
-          rate: u.hourlyRate ? `Rs. ${Number(u.hourlyRate).toLocaleString()}/hr` : 'Rs. 2,500/hr',
+          rate: u.hourlyRate ? `LKR ${Number(u.hourlyRate).toLocaleString()}/hr` : 'LKR 2,500/hr',
           rating: 5.0,
           reviews: 0,
           availability: 'Available today',
@@ -56,8 +59,11 @@ export const syncCaregiversFromUsers = async () => {
         if (u.title && cg.role !== u.title) { cg.role = u.title; modified = true; }
         if (cg.verified !== isVerified) { cg.verified = isVerified; modified = true; }
         if (u.hourlyRate) {
-          const formattedRate = `Rs. ${Number(u.hourlyRate).toLocaleString()}/hr`;
+          const formattedRate = `LKR ${Number(u.hourlyRate).toLocaleString()}/hr`;
           if (cg.rate !== formattedRate) { cg.rate = formattedRate; modified = true; }
+        } else if (cg.rate && /^(Rs\.|\$)\s*/i.test(cg.rate)) {
+          cg.rate = normalizeRateCurrency(cg.rate);
+          modified = true;
         }
         if (u.experience) {
           const formattedExp = `${u.experience} years experience`;
@@ -135,12 +141,14 @@ export const getCaregivers = async (req, res) => {
       caregivers = caregivers.filter((c) => {
         const rateMatch = c.rate.replace(/,/g, '').match(/\d+/);
         const rateVal = rateMatch ? parseInt(rateMatch[0], 10) : 0;
-        if (rate === 'Under Rs. 2,500/hr') return rateVal < 2500;
-        if (rate === 'Rs. 2,500 - Rs. 3,500/hr') return rateVal >= 2500 && rateVal <= 3500;
-        if (rate === 'Rs. 3,500+/hr') return rateVal >= 3500;
+        if (rate === 'Under LKR 2,500/hr' || rate === 'Under Rs. 2,500/hr') return rateVal < 2500;
+        if (rate === 'LKR 2,500 - LKR 3,500/hr' || rate === 'Rs. 2,500 - Rs. 3,500/hr') return rateVal >= 2500 && rateVal <= 3500;
+        if (rate === 'LKR 3,500+/hr' || rate === 'Rs. 3,500+/hr') return rateVal >= 3500;
         return true;
       });
     }
+
+    caregivers = caregivers.map((c) => ({ ...c, rate: normalizeRateCurrency(c.rate) }));
 
     res.json(caregivers);
   } catch (error) {
@@ -169,7 +177,9 @@ export const getCaregiverById = async (req, res) => {
       return res.status(404).json({ message: 'Caregiver not found' });
     }
 
-    res.json(caregiver);
+    const caregiverObj = caregiver.toObject();
+    caregiverObj.rate = normalizeRateCurrency(caregiverObj.rate);
+    res.json(caregiverObj);
   } catch (error) {
     console.error('Error fetching caregiver:', error);
     res.status(500).json({ message: 'Server error retrieving caregiver' });
@@ -275,7 +285,10 @@ export const getSavedCaregivers = async (req, res) => {
     if (objectIds.length > 0) orClauses.push({ _id: { $in: objectIds } });
 
     const caregivers = orClauses.length > 0
-      ? await Caregiver.find({ $or: orClauses }).lean()
+      ? (await Caregiver.find({ $or: orClauses }).lean()).map((c) => ({
+          ...c,
+          rate: normalizeRateCurrency(c.rate),
+        }))
       : [];
 
     res.json({ savedIds, caregivers });

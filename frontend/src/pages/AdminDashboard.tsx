@@ -453,7 +453,7 @@ export const AdminDashboard: React.FC = () => {
                     <div className="flex justify-between">
                       <span className="text-slate-500">Hourly Rate:</span>
                       <span className="font-semibold text-[#0D9488]">
-                        Rs. {Number(selectedUserModal.hourlyRate || 2500).toLocaleString()}/hr
+                        LKR {Number(selectedUserModal.hourlyRate || 2500).toLocaleString()}/hr
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -830,7 +830,7 @@ export const AdminDashboard: React.FC = () => {
               <div>
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Platform Gross Volume</p>
                 <h3 className="text-2xl font-bold text-emerald-600 mt-1">
-                  Rs. {totalGrossRevenue.toLocaleString()}
+                  LKR {totalGrossRevenue.toLocaleString()}
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-0.5">Calculated total care bookings</p>
               </div>
@@ -975,7 +975,7 @@ export const AdminDashboard: React.FC = () => {
                             <div>
                               <span className="text-[10px] font-bold text-slate-400 uppercase block">Rate</span>
                               <span className="text-sm font-bold text-[#0D9488]">
-                                Rs. {Number(cg.hourlyRate || 2500).toLocaleString()}/hr
+                                LKR {Number(cg.hourlyRate || 2500).toLocaleString()}/hr
                               </span>
                             </div>
                             <div className="border-l border-slate-200 pl-4">
@@ -1086,7 +1086,7 @@ export const AdminDashboard: React.FC = () => {
                             </p>
                           </td>
                           <td className="py-3.5 px-6 text-xs font-bold text-slate-800">
-                            Rs. {Number(b.totalPrice || 0).toLocaleString()}
+                            LKR {Number(b.totalPrice || 0).toLocaleString()}
                           </td>
                           <td className="py-3.5 px-6">
                             <span
