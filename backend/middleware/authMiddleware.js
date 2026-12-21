@@ -42,6 +42,14 @@ export const admin = (req, res, next) => {
   }
 };
 
+export const staffOrAdmin = (req, res, next) => {
+  if (req.user && (req.user.role === 'admin' || req.user.role === 'staff')) {
+    next();
+  } else {
+    res.status(403).json({ message: 'Access denied: Staff or Admin rights required' });
+  }
+};
+
 export const optionalAuth = async (req, res, next) => {
   if (
     req.headers.authorization &&

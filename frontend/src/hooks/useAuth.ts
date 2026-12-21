@@ -1,5 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
 
+export type VerificationStepId = 'identity' | 'background' | 'rn' | 'cpr';
+export type VerificationStepStatus = 'required' | 'pending' | 'completed' | 'rejected';
+
+export interface VerificationStepData {
+  status: VerificationStepStatus;
+  documentUrl?: string;
+  documentName?: string;
+  referenceNumber?: string;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  reviewNotes?: string;
+  reviewedBy?: string;
+}
+
+export type VerificationStepsMap = Record<VerificationStepId, VerificationStepData>;
+
 export interface AuthUser {
   _id?: string;
   id?: string;
@@ -7,7 +23,7 @@ export interface AuthUser {
   firstName?: string;
   lastName?: string;
   email: string;
-  role: 'family' | 'caregiver' | 'admin';
+  role: 'family' | 'caregiver' | 'staff' | 'admin';
   status?: string;
   avatar?: string;
   phone?: string;
@@ -15,6 +31,7 @@ export interface AuthUser {
   experience?: number;
   hourlyRate?: number;
   bio?: string;
+  verificationSteps?: VerificationStepsMap;
   token?: string;
 }
 
@@ -114,6 +131,7 @@ export function useAuth() {
         experience: data.experience || 0,
         hourlyRate: data.hourlyRate || 0,
         bio: data.bio || '',
+        verificationSteps: data.verificationSteps,
       };
 
       localStorage.setItem('careconnect_user', JSON.stringify(authenticatedUser));
@@ -167,6 +185,7 @@ export function useAuth() {
         experience: data.experience || 0,
         hourlyRate: data.hourlyRate || 0,
         bio: data.bio || '',
+        verificationSteps: data.verificationSteps,
       };
 
       localStorage.setItem('careconnect_user', JSON.stringify(newUser));
@@ -224,6 +243,7 @@ export function useAuth() {
         experience: data.experience || 0,
         hourlyRate: data.hourlyRate || 0,
         bio: data.bio || '',
+        verificationSteps: data.verificationSteps || (user ? user.verificationSteps : undefined),
       };
 
       localStorage.setItem('careconnect_user', JSON.stringify(updated));
@@ -237,6 +257,41 @@ export function useAuth() {
       return { success: false, error: message };
     }
   };
+
+  const refreshProfile = useCallback(async (): Promise<AuthUser | null> => {
+    const currentToken = token || localStorage.getItem('careconnect_token');
+    if (!currentToken) return null;
+    try {
+      const res = await fetch('/api/auth/profile', {
+        headers: { Authorization: `Bearer ${currentToken}` },
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const synced: AuthUser = {
+        id: data._id,
+        _id: data._id,
+        name: data.name,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: data.phone || '',
+        role: data.role,
+        status: data.status,
+        avatar: data.avatar || '',
+        title: data.title || '',
+        experience: data.experience || 0,
+        hourlyRate: data.hourlyRate || 0,
+        bio: data.bio || '',
+        verificationSteps: data.verificationSteps,
+      };
+      localStorage.setItem('careconnect_user', JSON.stringify(synced));
+      setUser(synced);
+      window.dispatchEvent(new Event('authChange'));
+      return synced;
+    } catch {
+      return null;
+    }
+  }, [token]);
 
   const logout = () => {
     localStorage.removeItem('careconnect_user');
@@ -256,6 +311,7 @@ export function useAuth() {
     login,
     signup,
     updateProfile,
+    refreshProfile,
     logout,
   };
 }

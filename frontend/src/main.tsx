@@ -114,15 +114,19 @@ const router = createBrowserRouter([
         ],
       },
 
-      // 5. Admin-Only Protected Pages
+      // 5. Admin & Staff Management Pages
       {
-        element: <ProtectedRoute allowedRoles={['admin']} />,
+        element: <ProtectedRoute allowedRoles={['admin', 'staff']} />,
         children: [
           { path: '/admin', element: <AdminDashboard /> },
           { path: '/admin/users', element: <AdminDashboard /> },
           { path: '/admin/verifications', element: <AdminDashboard /> },
           { path: '/admin/bookings', element: <AdminDashboard /> },
           { path: '/admin/transactions', element: <AdminDashboard /> },
+          { path: '/staff', element: <AdminDashboard /> },
+          { path: '/staff/users', element: <AdminDashboard /> },
+          { path: '/staff/verifications', element: <AdminDashboard /> },
+          { path: '/staff/bookings', element: <AdminDashboard /> },
         ],
       },
     ],

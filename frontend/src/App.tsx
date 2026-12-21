@@ -26,7 +26,8 @@ function App() {
     '/settings',
     '/caregiver',
     '/family',
-    '/admin'
+    '/admin',
+    '/staff'
   ];
   const hideHeaderFooter = noHeaderFooterRoutes.some(route => pathname.startsWith(route));
 

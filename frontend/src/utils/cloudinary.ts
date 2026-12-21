@@ -80,3 +80,49 @@ export function optimizeCloudinaryUrl(url?: string, width = 400): string {
 
   return `${prefix}${marker}f_auto,q_auto,w_${width},c_fill,g_auto/${rest}`;
 }
+
+/**
+ * Uploads an image or PDF verification document directly to Cloudinary.
+ */
+export async function uploadDocumentToCloudinary(file: File): Promise<string> {
+  if (!file) {
+    throw new Error('No file provided for upload.');
+  }
+
+  const isSupported = file.type.startsWith('image/') || file.type === 'application/pdf';
+  if (!isSupported) {
+    throw new Error('Please select a valid image (JPG, PNG, WebP) or PDF file.');
+  }
+
+  const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+  if (file.size > MAX_SIZE_BYTES) {
+    throw new Error('File size exceeds 10MB limit. Please upload a smaller file.');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const errorMsg =
+      data?.error?.message ||
+      `Upload failed (${response.status}: ${response.statusText})`;
+    throw new Error(errorMsg);
+  }
+
+  if (!data.secure_url) {
+    throw new Error('No secure URL returned by Cloudinary.');
+  }
+
+  return data.secure_url;
+}

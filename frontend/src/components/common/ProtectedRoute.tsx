@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
 interface ProtectedRouteProps {
-  allowedRoles?: Array<'family' | 'caregiver' | 'admin'>;
+  allowedRoles?: Array<'family' | 'caregiver' | 'staff' | 'admin'>;
   publicOnly?: boolean;
   unauthenticatedRedirect?: string;
   children?: React.ReactNode;
@@ -30,6 +30,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (publicOnly && isLoggedIn && user) {
     if (user.role === 'admin') {
       return <Navigate to="/admin" replace />;
+    }
+    if (user.role === 'staff') {
+      return <Navigate to="/staff" replace />;
     }
     if (user.role === 'caregiver') {
       return <Navigate to="/caregiver" replace />;
@@ -59,6 +62,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       // Forbidden: redirect to their own rightful dashboard to prevent URL-changing breaches
       if (user.role === 'admin') {
         return <Navigate to="/admin" replace />;
+      }
+      if (user.role === 'staff') {
+        return <Navigate to="/staff" replace />;
       }
       if (user.role === 'caregiver') {
         return <Navigate to="/caregiver" replace />;

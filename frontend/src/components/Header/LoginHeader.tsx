@@ -84,6 +84,8 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
 
   const isCaregiver = user.role === 'caregiver';
   const isAdmin = user.role === 'admin';
+  const isStaff = user.role === 'staff';
+  const isManagement = isAdmin || isStaff;
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
@@ -468,7 +470,7 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                       {user.name.charAt(0)}
                     </div>
                   )}
-                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${isAdmin ? 'bg-purple-600' : 'bg-emerald-500'} ring-2 ring-white`} />
+                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${isManagement ? 'bg-purple-600' : 'bg-emerald-500'} ring-2 ring-white`} />
                 </div>
 
                 {/* User info (visible on md+) */}
@@ -476,14 +478,14 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                   <span className="text-xs font-bold text-[#0D182B] leading-tight truncate max-w-28 xl:max-w-36">
                     {user.name}
                   </span>
-                  <span className={`text-[10px] font-medium capitalize leading-none mt-0.5 truncate max-w-28 xl:max-w-36 ${isAdmin ? 'text-purple-600 font-semibold' : 'text-gray-500'}`}>
-                    {isAdmin ? 'Administrator' : user.role}
+                  <span className={`text-[10px] font-medium capitalize leading-none mt-0.5 truncate max-w-28 xl:max-w-36 ${isManagement ? 'text-purple-600 font-semibold' : 'text-gray-500'}`}>
+                    {isAdmin ? 'Administrator' : isStaff ? 'Verification Staff' : user.role}
                   </span>
                 </div>
 
                 <ChevronDown
                   className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${
-                    isUserDropdownOpen ? (isAdmin ? 'rotate-180 text-purple-600' : 'rotate-180 text-[#0686CD]') : ''
+                    isUserDropdownOpen ? (isManagement ? 'rotate-180 text-purple-600' : 'rotate-180 text-[#0686CD]') : ''
                   }`}
                 />
               </button>
@@ -492,7 +494,7 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
               {isUserDropdownOpen && (
                 <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-18 sm:top-full mt-0 sm:mt-3 w-auto sm:w-72 max-w-sm ml-auto bg-white rounded-2xl shadow-2xl border border-[#E3EDF6] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                   {/* Account Header */}
-                  <div className={`p-4 ${isAdmin ? 'bg-gradient-to-br from-purple-50 via-indigo-50/50 to-white border-b border-purple-100' : 'bg-gradient-to-br from-[#F5FAFE] to-[#EAF5FD] border-b border-[#E2EEF7]'}`}>
+                  <div className={`p-4 ${isManagement ? 'bg-gradient-to-br from-purple-50 via-indigo-50/50 to-white border-b border-purple-100' : 'bg-gradient-to-br from-[#F5FAFE] to-[#EAF5FD] border-b border-[#E2EEF7]'}`}>
                     <div className="flex items-center gap-3">
                       {photoUrl && !dropdownImageError ? (
                         <img
@@ -503,14 +505,14 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                           className="w-12 h-12 rounded-full object-cover ring-3 ring-white shadow-xs"
                         />
                       ) : (
-                        <div className={`w-12 h-12 rounded-full ${isAdmin ? 'bg-gradient-to-tr from-purple-600 to-indigo-600' : 'bg-[#0686CD]'} text-white flex items-center justify-center font-bold text-base ring-3 ring-white shadow-xs uppercase`}>
+                        <div className={`w-12 h-12 rounded-full ${isManagement ? 'bg-gradient-to-tr from-purple-600 to-indigo-600' : 'bg-[#0686CD]'} text-white flex items-center justify-center font-bold text-base ring-3 ring-white shadow-xs uppercase`}>
                           {user.name.charAt(0)}
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <h4 className="text-sm font-bold text-[#0D182B] truncate">{user.name}</h4>
-                          {isAdmin && (
+                          {isManagement && (
                             <ShieldCheck className="w-4 h-4 text-purple-600 shrink-0" />
                           )}
                         </div>
@@ -519,6 +521,10 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                           {isAdmin ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">
                               Platform Administrator
+                            </span>
+                          ) : isStaff ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
+                              Staff Member
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#0686CD]/10 text-[#0686CD] capitalize">
@@ -532,32 +538,32 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
 
                   {/* Dropdown Menu Items */}
                   <div className="p-2 space-y-0.5 text-sm">
-                    {isAdmin ? (
+                    {isManagement ? (
                       <>
                         <div className="px-2.5 py-1 text-[10px] font-bold tracking-wider text-purple-700/80 uppercase">
-                          Admin Control Center
+                          {isAdmin ? 'Admin Control Center' : 'Staff Operations Portal'}
                         </div>
 
                         <Link
-                          to="/admin"
+                          to={isAdmin ? '/admin' : '/staff'}
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
                         >
                           <LayoutDashboard className="w-4 h-4 text-purple-600" />
-                          <span className="font-semibold">Admin Dashboard</span>
+                          <span className="font-semibold">{isAdmin ? 'Admin Dashboard' : 'Staff Portal'}</span>
                         </Link>
 
                         <Link
-                          to="/admin/users"
+                          to={isAdmin ? '/admin/users' : '/staff/users'}
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
                         >
                           <Users className="w-4 h-4 text-purple-600" />
-                          <span>User Management</span>
+                          <span>User Directory</span>
                         </Link>
 
                         <Link
-                          to="/admin/verifications"
+                          to={isAdmin ? '/admin/verifications' : '/staff/verifications'}
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
                         >
@@ -566,7 +572,7 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                         </Link>
 
                         <Link
-                          to="/admin/bookings"
+                          to={isAdmin ? '/admin/bookings' : '/staff/bookings'}
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
                         >

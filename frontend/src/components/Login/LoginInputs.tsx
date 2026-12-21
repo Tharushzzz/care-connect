@@ -29,11 +29,13 @@ const LoginInputs: React.FC = () => {
 
       // Role-based redirection to legitimate portal
       if (result.user.role === 'admin') {
-        navigate(fromPath && fromPath.startsWith('/admin') ? fromPath : '/admin');
+        navigate(fromPath && (fromPath.startsWith('/admin') || fromPath.startsWith('/staff')) ? fromPath : '/admin');
+      } else if (result.user.role === 'staff') {
+        navigate(fromPath && (fromPath.startsWith('/staff') || fromPath.startsWith('/admin')) ? fromPath : '/staff');
       } else if (result.user.role === 'caregiver') {
         navigate(fromPath && fromPath.startsWith('/caregiver') ? fromPath : '/caregiver');
       } else {
-        navigate(fromPath && !fromPath.startsWith('/admin') && !fromPath.startsWith('/caregiver') ? fromPath : '/');
+        navigate(fromPath && !fromPath.startsWith('/admin') && !fromPath.startsWith('/staff') && !fromPath.startsWith('/caregiver') ? fromPath : '/');
       }
     } else {
       setError(result.error || 'Failed to sign in. Please check your credentials.');

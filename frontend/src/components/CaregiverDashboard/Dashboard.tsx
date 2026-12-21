@@ -35,12 +35,15 @@ interface BookingItem {
 }
 
 export const CaregiverDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const isPendingVerification = user?.role === 'caregiver' && user?.status !== 'Verified';
+  const stepEntries = user?.verificationSteps ? Object.values(user.verificationSteps) : [];
+  const completedStepsCount = stepEntries.filter((s) => s.status === 'completed').length;
+  const submittedStepsCount = stepEntries.filter((s) => s.status === 'pending' || s.status === 'completed').length;
 
   const fetchBookings = async () => {
     try {
@@ -61,8 +64,9 @@ export const CaregiverDashboard: React.FC = () => {
   };
 
   useEffect(() => {
+    refreshProfile();
     fetchBookings();
-  }, []);
+  }, [refreshProfile]);
 
   const handleUpdateStatus = async (bookingId: string, newStatus: 'Scheduled' | 'Declined' | 'Completed') => {
     // Optimistic UI update
@@ -134,7 +138,9 @@ export const CaregiverDashboard: React.FC = () => {
                 </span>
               </h2>
               <p className="text-xs text-amber-800/85 mt-1 max-w-2xl leading-relaxed">
-                Your caregiver account is currently awaiting administrator review. Once verified, your profile will be published to the client directory and available for booking requests.
+                {submittedStepsCount < 4
+                  ? `Complete and submit all 4 verification steps (${completedStepsCount}/4 verified, ${submittedStepsCount}/4 submitted). Once all steps are accepted by Admin or Staff, your profile goes live.`
+                  : `All 4 verification steps are submitted (${completedStepsCount}/4 verified). Once remaining steps are accepted by Admin or Staff, your profile will be published.`}
               </p>
             </div>
           </div>
@@ -142,7 +148,7 @@ export const CaregiverDashboard: React.FC = () => {
             to="/caregiver/verification"
             className="shrink-0 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors shadow-2xs"
           >
-            Check Status
+            {submittedStepsCount < 4 ? 'Complete Verification' : 'Check Status'}
           </Link>
         </div>
       )}

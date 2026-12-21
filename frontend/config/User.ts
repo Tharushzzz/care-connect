@@ -5,7 +5,7 @@ export type User = {
   phone: string
   avatar: string
   password: string
-  role: 'family' | 'caregiver' | 'admin'
+  role: 'family' | 'caregiver' | 'staff' | 'admin'
 }
 
 const UsersData: User[] = [

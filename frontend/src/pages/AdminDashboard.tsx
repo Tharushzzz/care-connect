@@ -25,21 +25,48 @@ import {
   Phone,
   Mail,
   Briefcase,
+  UserPlus,
+  ExternalLink,
+  XCircle,
 } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, type VerificationStepId } from '../hooks/useAuth';
+
+const VERIFICATION_STEP_LIST: Array<{ id: VerificationStepId; label: string }> = [
+  { id: 'identity', label: '1. Identity Check' },
+  { id: 'background', label: '2. Background Check' },
+  { id: 'rn', label: '3. RN/LPN License' },
+  { id: 'cpr', label: '4. CPR / First Aid' },
+];
 
 export const AdminDashboard: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const isAdminUser = user?.role === 'admin';
+  const isStaffUser = user?.role === 'staff';
+  const portalBasePath = location.pathname.startsWith('/staff') || isStaffUser ? '/staff' : '/admin';
 
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'verifications' | 'bookings'>('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'caregiver' | 'family' | 'admin'>('all');
+  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'caregiver' | 'family' | 'staff' | 'admin'>('all');
   const [bookingStatusFilter, setBookingStatusFilter] = useState<string>('all');
   const [avatarError, setAvatarError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Staff Creation Modal
+  const [isCreateStaffOpen, setIsCreateStaffOpen] = useState(false);
+  const [staffForm, setStaffForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    title: 'Verification Officer',
+    password: '',
+  });
+  const [isCreatingStaff, setIsCreatingStaff] = useState(false);
+  const [stepNoteInputs, setStepNoteInputs] = useState<Record<string, string>>({});
 
   // Modals & Feedback
   const [selectedUserModal, setSelectedUserModal] = useState<any | null>(null);
@@ -67,22 +94,30 @@ export const AdminDashboard: React.FC = () => {
   // Synchronize activeTab with URL route
   useEffect(() => {
     const path = location.pathname;
-    if (path.includes('/admin/users')) {
+    if (path.includes('/users')) {
       setActiveTab('users');
-    } else if (path.includes('/admin/verifications')) {
+    } else if (path.includes('/verifications')) {
       setActiveTab('verifications');
-    } else if (path.includes('/admin/bookings')) {
+    } else if (path.includes('/bookings')) {
       setActiveTab('bookings');
     } else {
-      setActiveTab('overview');
+      setActiveTab(isStaffUser && path === '/staff' ? 'verifications' : 'overview');
     }
-  }, [location.pathname]);
+  }, [location.pathname, isStaffUser]);
 
   const handleTabChange = (tab: 'overview' | 'users' | 'verifications' | 'bookings') => {
     setActiveTab(tab);
     setIsMobileSidebarOpen(false);
-    if (tab === 'overview') navigate('/admin');
-    else navigate(`/admin/${tab}`);
+    if (tab === 'overview') navigate(portalBasePath);
+    else navigate(`${portalBasePath}/${tab}`);
+  };
+
+  const getAuthHeaders = (includeJson = false): Record<string, string> => {
+    const authToken = token || localStorage.getItem('careconnect_token');
+    return {
+      ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    };
   };
 
   // Live users and bookings from MongoDB
@@ -94,13 +129,16 @@ export const AdminDashboard: React.FC = () => {
     try {
       setIsLoading(true);
       const [usersRes, bookingsRes] = await Promise.all([
-        fetch('/api/auth/users'),
-        fetch('/api/bookings'),
+        fetch('/api/auth/users', { headers: getAuthHeaders() }),
+        fetch('/api/bookings', { headers: getAuthHeaders() }),
       ]);
 
       if (usersRes.ok) {
         const usersData = await usersRes.json();
         setUserList(usersData);
+        setSelectedUserModal((prev: any) =>
+          prev ? usersData.find((u: any) => u.id === prev.id || u._id === prev._id) || prev : null
+        );
       }
 
       if (bookingsRes.ok) {
@@ -125,25 +163,106 @@ export const AdminDashboard: React.FC = () => {
     navigate('/');
   };
 
-  // Approve Caregiver
-  const handleApproveCaregiver = async (id: string, name?: string) => {
-    setUserList((prev) =>
-      prev.map((u) => (u.id === id || u._id === id ? { ...u, status: 'Verified' } : u))
-    );
+  // Review Individual Verification Step (Accept / Decline)
+  const handleReviewStep = async (
+    userId: string,
+    stepId: VerificationStepId,
+    stepStatus: 'completed' | 'rejected',
+    caregiverName?: string
+  ) => {
+    const noteKey = `${userId}:${stepId}`;
+    const reviewNotes = stepNoteInputs[noteKey] || '';
 
+    try {
+      const res = await fetch(`/api/auth/users/${userId}/verification/${stepId}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({ status: stepStatus, reviewNotes }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Step review failed');
+      }
+
+      setUserList((prev) =>
+        prev.map((u) => (u.id === userId || u._id === userId ? { ...u, ...data } : u))
+      );
+      setSelectedUserModal((prev: any) =>
+        prev && (prev.id === userId || prev._id === userId) ? { ...prev, ...data } : prev
+      );
+      setStepNoteInputs((prev) => ({ ...prev, [noteKey]: '' }));
+
+      if (data.status === 'Verified') {
+        showToast(`All 4 steps verified! ${caregiverName || 'Caregiver'} is now live for bookings.`, 'success');
+      } else {
+        showToast(
+          stepStatus === 'completed'
+            ? `Verification step approved for ${caregiverName || 'caregiver'}.`
+            : `Step declined and caregiver notified to re-submit.`,
+          stepStatus === 'completed' ? 'success' : 'info'
+        );
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update verification step';
+      showToast(msg, 'error');
+    }
+  };
+
+  // Create Staff Account (Admin only)
+  const handleCreateStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsCreatingStaff(true);
+    try {
+      const res = await fetch('/api/auth/staff', {
+        method: 'POST',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify(staffForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to create staff member');
+      }
+
+      setUserList((prev) => [data, ...prev]);
+      setIsCreateStaffOpen(false);
+      setStaffForm({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        title: 'Verification Officer',
+        password: '',
+      });
+      showToast(`Staff account created for ${data.name} (${data.email}).`, 'success');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create staff account';
+      showToast(msg, 'error');
+    } finally {
+      setIsCreatingStaff(false);
+    }
+  };
+
+  // Approve Caregiver (requires all 4 steps submitted)
+  const handleApproveCaregiver = async (id: string, name?: string) => {
     try {
       const res = await fetch(`/api/auth/users/${id}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'Verified' }),
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({ status: 'Verified', approveSubmittedSteps: true }),
       });
 
-      if (!res.ok) throw new Error('Update failed');
-      showToast(`${name || 'Caregiver'} approved! Their profile is now live for bookings.`, 'success');
-    } catch (err) {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Update failed');
+
+      setUserList((prev) =>
+        prev.map((u) => (u.id === id || u._id === id ? { ...u, ...data } : u))
+      );
+      showToast(`${name || 'Caregiver'} approved! All 4 steps verified and profile is live.`, 'success');
+    } catch (err: unknown) {
       console.error('Failed to update verification status in MongoDB:', err);
-      showToast('Failed to approve caregiver in database', 'error');
-      fetchData();
+      const msg = err instanceof Error ? err.message : 'Failed to approve caregiver in database';
+      showToast(msg, 'error');
     }
   };
 
@@ -156,7 +275,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(`/api/auth/users/${id}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ status: 'Rejected' }),
       });
 
@@ -178,7 +297,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(`/api/auth/users/${id}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ status: 'Pending Verification' }),
       });
 
@@ -202,13 +321,18 @@ export const AdminDashboard: React.FC = () => {
       onConfirm: async () => {
         setConfirmModal(null);
         try {
-          const res = await fetch(`/api/auth/users/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error('Delete failed');
+          const res = await fetch(`/api/auth/users/${id}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || 'Delete failed');
           setUserList((prev) => prev.filter((u) => u.id !== id && u._id !== id));
           showToast(`User "${name}" has been permanently deleted.`, 'success');
-        } catch (err) {
+        } catch (err: unknown) {
           console.error('Failed to delete user:', err);
-          showToast('Failed to delete user from database', 'error');
+          const msg = err instanceof Error ? err.message : 'Failed to delete user from database';
+          showToast(msg, 'error');
         }
       },
     });
@@ -223,7 +347,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(`/api/bookings/${bookingId}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ status: newStatus }),
       });
       if (!res.ok) throw new Error('Update failed');
@@ -246,7 +370,10 @@ export const AdminDashboard: React.FC = () => {
       onConfirm: async () => {
         setConfirmModal(null);
         try {
-          const res = await fetch(`/api/bookings/${bookingId}`, { method: 'DELETE' });
+          const res = await fetch(`/api/bookings/${bookingId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+          });
           if (!res.ok) throw new Error('Delete failed');
           setBookingList((prev) => prev.filter((b) => b._id !== bookingId));
           showToast(`Booking record deleted successfully.`, 'success');
@@ -258,8 +385,8 @@ export const AdminDashboard: React.FC = () => {
     });
   };
 
-  // Access check: Only admin
-  if (user && user.role !== 'admin') {
+  // Access check: Only admin or staff
+  if (user && user.role !== 'admin' && user.role !== 'staff') {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl p-8 border border-slate-200 max-w-md w-full text-center space-y-4 shadow-sm">
@@ -268,7 +395,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
           <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
           <p className="text-sm text-slate-600">
-            You do not have administrative permissions to view this portal. Please sign in with an Administrator account.
+            You do not have administrative or staff permissions to view this portal. Please sign in with a Staff or Administrator account.
           </p>
           <div className="pt-2 flex flex-col gap-2">
             <Link
@@ -373,6 +500,122 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
+      {/* Create Staff Member Modal (Admin only) */}
+      {isCreateStaffOpen && isAdminUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <UserPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Create Staff Member</h3>
+                  <p className="text-[11px] text-slate-500">Staff can review verifications and manage bookings.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateStaffOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateStaff} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">First Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={staffForm.firstName}
+                    onChange={(e) => setStaffForm((p) => ({ ...p, firstName: e.target.value }))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={staffForm.lastName}
+                    onChange={(e) => setStaffForm((p) => ({ ...p, lastName: e.target.value }))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Staff Email</label>
+                <input
+                  type="email"
+                  required
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm((p) => ({ ...p, email: e.target.value }))}
+                  placeholder="staff@careconnect.lk"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    value={staffForm.phone}
+                    onChange={(e) => setStaffForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="077 123 4567"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Job Title</label>
+                  <input
+                    type="text"
+                    value={staffForm.title}
+                    onChange={(e) => setStaffForm((p) => ({ ...p, title: e.target.value }))}
+                    placeholder="Verification Officer"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={staffForm.password}
+                  onChange={(e) => setStaffForm((p) => ({ ...p, password: e.target.value }))}
+                  placeholder="Minimum 6 characters"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateStaffOpen(false)}
+                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreatingStaff}
+                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {isCreatingStaff ? 'Creating...' : 'Create Staff Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* User Details Inspection Modal */}
       {selectedUserModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
@@ -392,6 +635,8 @@ export const AdminDashboard: React.FC = () => {
                     className={`inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mt-0.5 ${
                       selectedUserModal.role === 'admin'
                         ? 'bg-purple-100 text-purple-700'
+                        : selectedUserModal.role === 'staff'
+                        ? 'bg-indigo-100 text-indigo-700'
                         : selectedUserModal.role === 'caregiver'
                         ? 'bg-teal-50 text-teal-700'
                         : 'bg-sky-50 text-sky-700'
@@ -468,6 +713,94 @@ export const AdminDashboard: React.FC = () => {
                         <p className="text-slate-700 italic leading-relaxed">{selectedUserModal.bio}</p>
                       </div>
                     )}
+                  </div>
+
+                  {/* 4-Step Verification Review inside Modal */}
+                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5 pt-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+                    4-Step Verification Review
+                  </h4>
+                  <div className="space-y-2">
+                    {VERIFICATION_STEP_LIST.map((stepMeta) => {
+                      const cgId = selectedUserModal.id || selectedUserModal._id;
+                      const stepInfo = selectedUserModal.verificationSteps?.[stepMeta.id] || { status: 'required' };
+                      const noteKey = `${cgId}:${stepMeta.id}`;
+                      return (
+                        <div key={stepMeta.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-800">{stepMeta.label}</span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                stepInfo.status === 'completed'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : stepInfo.status === 'pending'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : stepInfo.status === 'rejected'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {stepInfo.status === 'completed'
+                                ? 'Verified'
+                                : stepInfo.status === 'pending'
+                                ? 'Pending Review'
+                                : stepInfo.status === 'rejected'
+                                ? 'Declined'
+                                : 'Not Submitted'}
+                            </span>
+                          </div>
+                          {(stepInfo.referenceNumber || stepInfo.documentUrl) && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                              {stepInfo.referenceNumber && (
+                                <span>Ref: <span className="font-mono font-semibold">{stepInfo.referenceNumber}</span></span>
+                              )}
+                              {stepInfo.documentUrl && (
+                                <a
+                                  href={stepInfo.documentUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 font-semibold text-purple-600 hover:underline"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>{stepInfo.documentName || 'View Document'}</span>
+                                </a>
+                              )}
+                            </div>
+                          )}
+                          {stepInfo.status !== 'required' && (
+                            <div className="flex items-center gap-2 pt-1">
+                              <input
+                                type="text"
+                                placeholder="Optional review note (if declining)..."
+                                value={stepNoteInputs[noteKey] || ''}
+                                onChange={(e) =>
+                                  setStepNoteInputs((prev) => ({ ...prev, [noteKey]: e.target.value }))
+                                }
+                                className="flex-1 px-2.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-purple-500"
+                              />
+                              {stepInfo.status !== 'completed' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewStep(cgId, stepMeta.id, 'completed', selectedUserModal.name)}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer"
+                                >
+                                  Accept
+                                </button>
+                              )}
+                              {stepInfo.status !== 'rejected' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewStep(cgId, stepMeta.id, 'rejected', selectedUserModal.name)}
+                                  className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold text-[11px] cursor-pointer"
+                                >
+                                  Decline
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -607,10 +940,10 @@ export const AdminDashboard: React.FC = () => {
         {/* Section Header */}
         <div className="px-6 pt-6 pb-2 flex items-center justify-between">
           <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">
-            Admin Console
+            {isAdminUser ? 'Admin Console' : 'Staff Console'}
           </p>
           <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">
-            Super Admin
+            {isAdminUser ? 'Super Admin' : 'Staff Member'}
           </span>
         </div>
 
@@ -723,10 +1056,10 @@ export const AdminDashboard: React.FC = () => {
             </button>
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                <span>Admin Management Portal</span>
+                <span>{isAdminUser ? 'Admin Management Portal' : 'Staff Verification Portal'}</span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Super Admin
+                  {isAdminUser ? 'Super Admin' : 'Staff Member'}
                 </span>
               </h1>
               <p className="text-xs text-slate-500 hidden sm:block">
@@ -737,6 +1070,16 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Right Header: User info & Refresh */}
           <div className="flex items-center gap-3">
+            {isAdminUser && (
+              <button
+                type="button"
+                onClick={() => setIsCreateStaffOpen(true)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition-colors cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add Staff</span>
+              </button>
+            )}
             <button
               onClick={fetchData}
               title="Refresh Data"
@@ -874,21 +1217,37 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Sub-Filters for Users Tab */}
               {(activeTab === 'users' || activeTab === 'overview') && (
-                <div className="flex items-center gap-2 overflow-x-auto pt-2 text-xs">
-                  <span className="text-slate-400 font-medium mr-1">Filter Role:</span>
-                  {(['all', 'caregiver', 'family', 'admin'] as const).map((r) => (
+                <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
+                  <div className="flex items-center gap-2 overflow-x-auto text-xs">
+                    <span className="text-slate-400 font-medium mr-1">Filter Role:</span>
+                    {(['all', 'caregiver', 'family', 'staff', 'admin'] as const).map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => setUserRoleFilter(r)}
+                        className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer capitalize ${
+                          userRoleFilter === r
+                            ? 'bg-purple-600 text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {r === 'all'
+                          ? `All (${userList.length})`
+                          : r === 'staff'
+                          ? `Staff (${userList.filter((u) => u.role === 'staff').length})`
+                          : `${r}s (${userList.filter((u) => u.role === r).length})`}
+                      </button>
+                    ))}
+                  </div>
+                  {isAdminUser && (
                     <button
-                      key={r}
-                      onClick={() => setUserRoleFilter(r)}
-                      className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer capitalize ${
-                        userRoleFilter === r
-                          ? 'bg-purple-600 text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
+                      type="button"
+                      onClick={() => setIsCreateStaffOpen(true)}
+                      className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-600 text-white cursor-pointer"
                     >
-                      {r === 'all' ? `All (${userList.length})` : `${r}s (${userList.filter((u) => u.role === r).length})`}
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Add Staff</span>
                     </button>
-                  ))}
+                  )}
                 </div>
               )}
 
@@ -991,13 +1350,109 @@ export const AdminDashboard: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Bio & Credentials */}
+                        {/* Bio & 4-Step Verification Review */}
                         {cg.bio && (
                           <div className="bg-amber-50/40 p-3 rounded-xl border border-amber-100/60 text-xs text-slate-700">
                             <span className="font-semibold text-amber-900 block mb-0.5">Professional Statement:</span>
                             <p className="italic leading-relaxed">{cg.bio}</p>
                           </div>
                         )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          {VERIFICATION_STEP_LIST.map((stepMeta) => {
+                            const cgId = cg.id || cg._id;
+                            const stepInfo = cg.verificationSteps?.[stepMeta.id] || { status: 'required' };
+                            const noteKey = `${cgId}:${stepMeta.id}`;
+                            return (
+                              <div
+                                key={stepMeta.id}
+                                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-slate-800">{stepMeta.label}</span>
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                      stepInfo.status === 'completed'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : stepInfo.status === 'pending'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : stepInfo.status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {stepInfo.status === 'completed'
+                                      ? 'Verified'
+                                      : stepInfo.status === 'pending'
+                                      ? 'Pending Review'
+                                      : stepInfo.status === 'rejected'
+                                      ? 'Declined'
+                                      : 'Not Submitted'}
+                                  </span>
+                                </div>
+
+                                {(stepInfo.referenceNumber || stepInfo.documentUrl) ? (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                                    {stepInfo.referenceNumber && (
+                                      <span>
+                                        Ref: <span className="font-mono font-semibold">{stepInfo.referenceNumber}</span>
+                                      </span>
+                                    )}
+                                    {stepInfo.documentUrl && (
+                                      <a
+                                        href={stepInfo.documentUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 font-semibold text-purple-600 hover:underline"
+                                      >
+                                        <ExternalLink className="w-3 h-3" />
+                                        <span>{stepInfo.documentName || 'View File'}</span>
+                                      </a>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <p className="text-[11px] text-slate-400">
+                                    Waiting for caregiver to submit document.
+                                  </p>
+                                )}
+
+                                {stepInfo.status !== 'required' && (
+                                  <div className="flex items-center gap-1.5 pt-1">
+                                    <input
+                                      type="text"
+                                      placeholder="Note if declining..."
+                                      value={stepNoteInputs[noteKey] || ''}
+                                      onChange={(e) =>
+                                        setStepNoteInputs((prev) => ({ ...prev, [noteKey]: e.target.value }))
+                                      }
+                                      className="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-purple-500"
+                                    />
+                                    {stepInfo.status !== 'completed' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleReviewStep(cgId, stepMeta.id, 'completed', cg.name)}
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer flex items-center gap-1 shrink-0"
+                                      >
+                                        <Check className="w-3 h-3" />
+                                        <span>Accept</span>
+                                      </button>
+                                    )}
+                                    {stepInfo.status !== 'rejected' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleReviewStep(cgId, stepMeta.id, 'rejected', cg.name)}
+                                        className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold text-[11px] cursor-pointer flex items-center gap-1 shrink-0"
+                                      >
+                                        <XCircle className="w-3 h-3" />
+                                        <span>Decline</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
 
                         {/* Action Buttons */}
                         <div className="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-2">
@@ -1009,24 +1464,38 @@ export const AdminDashboard: React.FC = () => {
                             <span>Inspect Full Application</span>
                           </button>
 
-                          <div className="flex items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={() => handleRejectCaregiver(cg.id || cg._id, cg.name)}
-                              className="px-4 py-2 rounded-xl border border-slate-300 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
-                            >
-                              <UserX className="w-3.5 h-3.5" />
-                              <span>Decline</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleApproveCaregiver(cg.id || cg._id, cg.name)}
-                              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                            >
-                              <UserCheck className="w-3.5 h-3.5" />
-                              <span>Approve & Verify Listing</span>
-                            </button>
-                          </div>
+                          {(() => {
+                            const allSubmitted = VERIFICATION_STEP_LIST.every((s) => {
+                              const st = cg.verificationSteps?.[s.id]?.status;
+                              return st === 'pending' || st === 'completed';
+                            });
+                            return (
+                              <div className="flex items-center gap-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRejectCaregiver(cg.id || cg._id, cg.name)}
+                                  className="px-4 py-2 rounded-xl border border-slate-300 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                                >
+                                  <UserX className="w-3.5 h-3.5" />
+                                  <span>Decline</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!allSubmitted}
+                                  title={
+                                    allSubmitted
+                                      ? 'Accept all 4 submitted steps and publish caregiver listing'
+                                      : 'Caregiver must submit all 4 steps before final approval'
+                                  }
+                                  onClick={() => handleApproveCaregiver(cg.id || cg._id, cg.name)}
+                                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                                >
+                                  <UserCheck className="w-3.5 h-3.5" />
+                                  <span>Accept All & Verify Listing</span>
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     ))}
@@ -1185,6 +1654,8 @@ export const AdminDashboard: React.FC = () => {
                               className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                                 item.role === 'admin'
                                   ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                                  : item.role === 'staff'
+                                  ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
                                   : item.role === 'caregiver'
                                   ? 'bg-teal-50 text-teal-700 border border-teal-200'
                                   : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -1251,8 +1722,8 @@ export const AdminDashboard: React.FC = () => {
                                 </button>
                               )}
 
-                              {/* Delete User */}
-                              {item.role !== 'admin' && (
+                              {/* Delete User (Admins cannot be deleted; only Admins can delete Staff) */}
+                              {item.role !== 'admin' && (item.role !== 'staff' || isAdminUser) && (
                                 <button
                                   type="button"
                                   onClick={() => confirmDeleteUser(item.id || item._id, item.name)}

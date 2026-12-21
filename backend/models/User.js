@@ -1,6 +1,31 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+const verificationStepSchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: ['required', 'pending', 'completed', 'rejected'],
+      default: 'required',
+    },
+    documentUrl: { type: String, default: '' },
+    documentName: { type: String, default: '' },
+    referenceNumber: { type: String, default: '' },
+    submittedAt: { type: Date },
+    reviewedAt: { type: Date },
+    reviewNotes: { type: String, default: '' },
+    reviewedBy: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const createDefaultVerificationSteps = () => ({
+  identity: { status: 'required' },
+  background: { status: 'required' },
+  rn: { status: 'required' },
+  cpr: { status: 'required' },
+});
+
 const userSchema = new mongoose.Schema(
   {
     firstName: {
@@ -31,7 +56,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['family', 'caregiver', 'admin'],
+      enum: ['family', 'caregiver', 'staff', 'admin'],
       default: 'family',
     },
     avatar: {
@@ -42,7 +67,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
-    // Caregiver specific details
+    // Caregiver & Staff details
     title: {
       type: String,
       default: '',
@@ -64,6 +89,12 @@ const userSchema = new mongoose.Schema(
       enum: ['Active', 'Pending Verification', 'Verified', 'Rejected', 'Suspended'],
       default: 'Active',
     },
+    verificationSteps: {
+      identity: { type: verificationStepSchema, default: () => ({ status: 'required' }) },
+      background: { type: verificationStepSchema, default: () => ({ status: 'required' }) },
+      rn: { type: verificationStepSchema, default: () => ({ status: 'required' }) },
+      cpr: { type: verificationStepSchema, default: () => ({ status: 'required' }) },
+    },
     savedCaregivers: {
       type: [String],
       default: [],
@@ -73,6 +104,12 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+userSchema.pre('save', function () {
+  if (this.role === 'caregiver' && !this.verificationSteps) {
+    this.verificationSteps = createDefaultVerificationSteps();
+  }
+});
 
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
