@@ -1,4 +1,4 @@
-import whyus from "../../assets/whyus.png";
+import whyus from "../../assets/whyus.webp";
 import { ShieldCheck, Clock, CreditCard, Heart,  } from 'lucide-react';
 import WhyUsItem from "./WhyUsItem";
 
@@ -38,7 +38,7 @@ const WhyUs = () => {
 
       {/* Left Content */}
         <div className="relative lg:w-2/5 h-full items-center justify-end lg:pr-15 order-2 lg:order-1 py-20 ml-25 hidden md:flex">
-            <img src={whyus} alt="Why Us" className="object-cover p-4 lg:p-0 lg:h-[90%]" />
+            <img src={whyus} alt="Why Us" loading="lazy" decoding="async" className="object-cover p-4 lg:p-0 lg:h-[90%]" />
 
             <div className="flex flex-col lg:p-5 p-3 pl-6 w-74 lg:h-30 h-24 lg:gap-2 absolute bg-white rounded-xl shadow-lg shadow-black bottom-17.5 right-0">
                 <div className="flex items-center gap-2">

@@ -1,40 +1,41 @@
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import './index.css'
 import App from './App.tsx'
 import Home from './pages/Home.tsx';
-import FindCaregivers from './pages/FindCaregivers.tsx';
-import CaregiverProfile from './pages/CaregiverProfile.tsx';
-import Login from './pages/Login.tsx';
-import BookCare from './pages/BookCare.tsx';
-
-import ClientDashboardLayout from './pages/ClientDashboard.tsx';
-import Booking from './components/ClientDashboard/Booking.tsx';
-import Message from './components/ClientDashboard/Message.tsx';
-import Profile from './components/ClientDashboard/Profile.tsx';
-import Settings from './components/ClientDashboard/Settings.tsx';
-
-import CaregiverDashboardLayout from './pages/CaregiverDashboard.tsx';
-import CaregiverDashboard from './components/CaregiverDashboard/Dashboard.tsx';
-import CaregiverSchedule from './components/CaregiverDashboard/Schedule.tsx';
-import CaregiverEarnings from './components/CaregiverDashboard/Earnings.tsx';
-import CaregiverMessages from './components/CaregiverDashboard/Messages.tsx';
-import CaregiverProfileSettings from './components/CaregiverDashboard/Profile.tsx';
-import CaregiverVerification from './components/CaregiverDashboard/Verification.tsx';
-import CaregiverNotifications from './components/CaregiverDashboard/Notifications.tsx';
-import CaregiverSettings from './components/CaregiverDashboard/Settings.tsx';
-
-import DashboardLayout from './pages/FamilyDashbord.tsx';
-import FamilyBooking from './components/FamilyDashbord/Booking.tsx';
-import FamilyMessage from './components/FamilyDashbord/Message.tsx';
-import FamilyProfile from './components/FamilyDashbord/Profile.tsx';
-import FamilySettings from './components/FamilyDashbord/Settings.tsx';
-import SavedCaregivers from './components/FamilyDashbord/SavedCaregivers.tsx';
-import Signup from './pages/Signup.tsx';
-import ResetPassword from './pages/ResetPassword.tsx';
-import AdminDashboard from './pages/AdminDashboard.tsx';
 import ProtectedRoute from './components/common/ProtectedRoute.tsx';
+
+const FindCaregivers = lazy(() => import('./pages/FindCaregivers.tsx'));
+const CaregiverProfile = lazy(() => import('./pages/CaregiverProfile.tsx'));
+const Login = lazy(() => import('./pages/Login.tsx'));
+const BookCare = lazy(() => import('./pages/BookCare.tsx'));
+const Signup = lazy(() => import('./pages/Signup.tsx'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword.tsx'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard.tsx'));
+
+const ClientDashboardLayout = lazy(() => import('./pages/ClientDashboard.tsx'));
+const Booking = lazy(() => import('./components/ClientDashboard/Booking.tsx'));
+const Message = lazy(() => import('./components/ClientDashboard/Message.tsx'));
+const Profile = lazy(() => import('./components/ClientDashboard/Profile.tsx'));
+const Settings = lazy(() => import('./components/ClientDashboard/Settings.tsx'));
+
+const CaregiverDashboardLayout = lazy(() => import('./pages/CaregiverDashboard.tsx'));
+const CaregiverDashboard = lazy(() => import('./components/CaregiverDashboard/Dashboard.tsx'));
+const CaregiverSchedule = lazy(() => import('./components/CaregiverDashboard/Schedule.tsx'));
+const CaregiverEarnings = lazy(() => import('./components/CaregiverDashboard/Earnings.tsx'));
+const CaregiverMessages = lazy(() => import('./components/CaregiverDashboard/Messages.tsx'));
+const CaregiverProfileSettings = lazy(() => import('./components/CaregiverDashboard/Profile.tsx'));
+const CaregiverVerification = lazy(() => import('./components/CaregiverDashboard/Verification.tsx'));
+const CaregiverNotifications = lazy(() => import('./components/CaregiverDashboard/Notifications.tsx'));
+const CaregiverSettings = lazy(() => import('./components/CaregiverDashboard/Settings.tsx'));
+
+const DashboardLayout = lazy(() => import('./pages/FamilyDashbord.tsx'));
+const FamilyBooking = lazy(() => import('./components/FamilyDashbord/Booking.tsx'));
+const FamilyMessage = lazy(() => import('./components/FamilyDashbord/Message.tsx'));
+const FamilyProfile = lazy(() => import('./components/FamilyDashbord/Profile.tsx'));
+const FamilySettings = lazy(() => import('./components/FamilyDashbord/Settings.tsx'));
+const SavedCaregivers = lazy(() => import('./components/FamilyDashbord/SavedCaregivers.tsx'));
 
 const router = createBrowserRouter([
   {

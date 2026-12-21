@@ -3,6 +3,7 @@ import { MapPin, ShieldCheck, ShieldAlert, Star, Bookmark, UserX, Loader2 } from
 import { Link } from 'react-router-dom'
 import type { Caregiver } from '../../../config/Caregivers'
 import fallbackCaregivers from '../../../config/Caregivers'
+import { optimizeCloudinaryUrl } from '../../utils/cloudinary'
 
 interface CaregiverCardProps {
   searchQuery?: string;
@@ -206,8 +207,10 @@ const CaregiverCard = ({
                 <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-full bg-[#EAF5FC] text-[#0686CD] text-lg font-bold shadow-xs ring-2 ring-[#EAF5FC] overflow-hidden">
                   {caregiver.profileImage ? (
                     <img
-                      src={caregiver.profileImage}
+                      src={optimizeCloudinaryUrl(caregiver.profileImage, 160)}
                       alt={caregiver.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full rounded-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';

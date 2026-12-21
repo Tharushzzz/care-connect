@@ -28,6 +28,7 @@ import type { NotificationItem } from '../../../config/Notifications';
 import MessagesData from '../../../config/Messages';
 import type { MessageItem } from '../../../config/Messages';
 import { useAuth } from '../../hooks/useAuth';
+import { optimizeCloudinaryUrl } from '../../utils/cloudinary';
 
 export type { NotificationItem, MessageItem };
 
@@ -456,8 +457,9 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                 <div className="relative">
                   {photoUrl && !imageError ? (
                     <img
-                      src={photoUrl}
+                      src={optimizeCloudinaryUrl(photoUrl, 100)}
                       alt={user.name}
+                      decoding="async"
                       onError={() => setImageError(true)}
                       className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full object-cover ring-2 ring-white"
                     />
@@ -494,8 +496,9 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({
                     <div className="flex items-center gap-3">
                       {photoUrl && !dropdownImageError ? (
                         <img
-                          src={photoUrl}
+                          src={optimizeCloudinaryUrl(photoUrl, 120)}
                           alt={user.name}
+                          decoding="async"
                           onError={() => setDropdownImageError(true)}
                           className="w-12 h-12 rounded-full object-cover ring-3 ring-white shadow-xs"
                         />

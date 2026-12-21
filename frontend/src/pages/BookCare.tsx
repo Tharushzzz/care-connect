@@ -11,6 +11,7 @@ import Step2Review from '../components/Booking/Step2Review';
 import Step3Payment from '../components/Booking/Step3Payment';
 import Step4Finish from '../components/Booking/Step4Finish';
 import { useAuth } from '../hooks/useAuth';
+import { optimizeCloudinaryUrl } from '../utils/cloudinary';
 
 export const BookCare: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -189,8 +190,9 @@ export const BookCare: React.FC = () => {
           <div className="p-4 rounded-2xl bg-linear-to-r from-[#F4FAFE] to-[#E9F4FC] border border-[#DCEBF7] flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <img
-                src={selectedCaregiver.profileImage}
+                src={optimizeCloudinaryUrl(selectedCaregiver.profileImage, 120)}
                 alt={selectedCaregiver.name}
+                decoding="async"
                 className="w-12 h-12 rounded-full object-cover ring-2 ring-white shadow-xs"
               />
               <div>

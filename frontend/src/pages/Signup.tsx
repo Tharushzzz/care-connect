@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import SignupInputs from "../components/Signup/SignupInputs";
-import signupimage from "../assets/signup/signup.jpg";
-import findworkimage from "../assets/signup/findwork.jpg";
+import signupimage from "../assets/signup/signup.webp";
+import findworkimage from "../assets/signup/findwork.webp";
 
 const Signup = () => {
   const location = useLocation();
@@ -24,6 +24,7 @@ const Signup = () => {
           <img
             src={isCaregiver ? findworkimage : signupimage}
             alt={isCaregiver ? "Caregiver consulting with elderly patient" : "CareConnect Caregiver assisting elderly patient"}
+            decoding="async"
             className="w-full h-full object-cover object-center rounded-3xl sm:rounded-[36px] transition-all duration-500"
           />
           {/* Quote overlay at the bottom */}

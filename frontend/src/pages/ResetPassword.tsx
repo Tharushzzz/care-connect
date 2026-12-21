@@ -1,5 +1,5 @@
 import ResetPasswordInputs from "../components/ResetPassword/ResetPasswordInputs"
-import loginimage from "../assets/login/login.jpg"
+import loginimage from "../assets/login/login.webp"
 
 const ResetPassword = () => {
   return (
@@ -15,6 +15,7 @@ const ResetPassword = () => {
           <img
             src={loginimage}
             alt="CareConnect Caregiver assisting elderly patient"
+            decoding="async"
             className="w-full h-full object-cover object-top rounded-3xl sm:rounded-[36px]"
           />
           {/* Quote overlay at the bottom */}

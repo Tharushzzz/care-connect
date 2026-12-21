@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import caregiversData from '../../config/Caregivers'
 import type { Caregiver } from '../../config/Caregivers'
+import { optimizeCloudinaryUrl } from '../utils/cloudinary'
 
 const CaregiverProfile = () => {
   const { id } = useParams<{ id: string }>()
@@ -108,8 +109,9 @@ const CaregiverProfile = () => {
               <div className="flex justify-center shrink-0">
                 {caregiver.profileImage ? (
                   <img
-                    src={caregiver.profileImage}
+                    src={optimizeCloudinaryUrl(caregiver.profileImage, 320)}
                     alt={caregiver.name}
+                    decoding="async"
                     className="h-28 w-28 sm:h-36 sm:w-36 rounded-full object-cover shadow-sm ring-4 ring-[#EAF6FF]"
                     onError={(e) => {
                       (e.target as HTMLElement).style.display = 'none';

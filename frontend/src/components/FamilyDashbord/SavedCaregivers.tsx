@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import CaregiversData from '../../../config/Caregivers';
 import type { Caregiver } from '../../../config/Caregivers';
+import { optimizeCloudinaryUrl } from '../../utils/cloudinary';
 
 export const SavedCaregivers: React.FC = () => {
   // Initial state loaded with popular caregivers as saved
@@ -350,8 +351,10 @@ export const SavedCaregivers: React.FC = () => {
                     <div className="relative shrink-0">
                       {caregiver.profileImage ? (
                         <img
-                          src={caregiver.profileImage}
+                          src={optimizeCloudinaryUrl(caregiver.profileImage, 200)}
                           alt={caregiver.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-[#EAF2F8]"
                         />
                       ) : (

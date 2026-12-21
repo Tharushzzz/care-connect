@@ -61,3 +61,22 @@ export async function uploadToCloudinary(file: File): Promise<string> {
 
   return data.secure_url;
 }
+
+/**
+ * Rewrites a Cloudinary image URL to serve auto-format (WebP/AVIF), auto-quality,
+ * and face/subject-centered resized dimensions. Non-Cloudinary URLs are returned unchanged.
+ */
+export function optimizeCloudinaryUrl(url?: string, width = 400): string {
+  if (!url) return '';
+  const marker = '/image/upload/';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) {
+    return url;
+  }
+
+  const [prefix, rest] = url.split(marker);
+  if (!rest || rest.startsWith('f_auto') || rest.includes('/f_auto')) {
+    return url;
+  }
+
+  return `${prefix}${marker}f_auto,q_auto,w_${width},c_fill,g_auto/${rest}`;
+}

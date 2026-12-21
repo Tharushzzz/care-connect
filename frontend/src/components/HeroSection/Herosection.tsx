@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import right from "../../assets/Herosection/right.svg";
 import correct from "../../assets/Herosection/correct.svg";
-import hero from "../../assets/Herosection/hero.png";
-import Ellipse1 from "../../assets/Herosection/Ellipse1.svg";
-import Ellipse2 from "../../assets/Herosection/Ellipse2.svg";
-import Ellipse3 from "../../assets/Herosection/Ellipse3.svg"; 
+import hero from "../../assets/Herosection/hero.webp";
+import Ellipse1 from "../../assets/Herosection/Ellipse1.webp";
+import Ellipse2 from "../../assets/Herosection/Ellipse2.webp";
+import Ellipse3 from "../../assets/Herosection/Ellipse3.webp"; 
 
 const Herosection = () => {
   return (
@@ -63,12 +63,12 @@ const Herosection = () => {
       <div className="lg:w-1/2 h-full flex flex-col items-center justify-end">
 
         <div className="relative w-full h-full flex items-end justify-center">
-            <img src={hero} alt="hero image" className="object-cover rounded-[30px] relative top-6"></img>
+            <img src={hero} alt="hero image" fetchPriority="high" decoding="async" className="object-cover rounded-[30px] relative top-6"></img>
 
             <div className="bg-[#F1F8FF] rounded-3xl md:w-[90%]  md:h-18 absolute md:flex hidden items-center pl-4">
-                <img src={Ellipse1} alt="ellipse1" className="w-12 h-12 "></img>
-                <img src={Ellipse2} alt="ellipse2" className="w-12 h-12 relative right-4"></img>
-                <img src={Ellipse3} alt="ellipse3" className="w-12 h-12 relative right-7"></img>
+                <img src={Ellipse1} alt="ellipse1" decoding="async" className="w-12 h-12 rounded-full object-cover"></img>
+                <img src={Ellipse2} alt="ellipse2" decoding="async" className="w-12 h-12 rounded-full object-cover relative right-4"></img>
+                <img src={Ellipse3} alt="ellipse3" decoding="async" className="w-12 h-12 rounded-full object-cover relative right-7"></img>
                 <div className="w-12 h-12 rounded-full relative right-12 bg-[#D9D9D9]  flex items-center justify-center">
                     <span className="text-[#00000099] font-semibold text-[14px]">+2K</span>
                 </div>

@@ -1,4 +1,4 @@
-import Emily from '../src/assets/Caregiverprofile/Emily.jpeg'
+import Emily from '../src/assets/Caregiverprofile/Emily.webp'
 
 export type Review = {
   id: number

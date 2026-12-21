@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import './App.css';
 import Header from './components/Header/Header.tsx';
@@ -30,8 +30,14 @@ function App() {
   ];
   const hideHeaderFooter = noHeaderFooterRoutes.some(route => pathname.startsWith(route));
 
+  const pageFallback = (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#0686CD]/20 border-t-[#0686CD]" />
+    </div>
+  );
+
   if (hideHeaderFooter) {
-    return <Outlet />;
+    return <Suspense fallback={pageFallback}><Outlet /></Suspense>;
   }
 
   const headerUser = user ? {
@@ -51,7 +57,9 @@ function App() {
       ) : (
         <Header />
       )}
-      <Outlet />
+      <Suspense fallback={pageFallback}>
+        <Outlet />
+      </Suspense>
       <Footer />
     </>
   );
