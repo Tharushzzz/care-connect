@@ -237,7 +237,7 @@ export const Step1Service: React.FC<Step1ServiceProps> = ({
                 type="text"
                 value={streetAddress}
                 onChange={(e) => setStreetAddress(e.target.value)}
-                placeholder="123 Care Lane"
+                placeholder="201 Silkhouse Street,"
                 className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#D5E3EF] text-sm text-[#0D182B] focus:outline-none focus:ring-2 focus:ring-[#0B8BD8]/30 focus:border-[#0B8BD8] transition-all bg-white"
               />
             </div>
@@ -250,7 +250,7 @@ export const Step1Service: React.FC<Step1ServiceProps> = ({
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="San Francisco"
+                placeholder="Kandy"
                 className="w-full h-11 px-4 rounded-xl border border-[#D5E3EF] text-sm text-[#0D182B] focus:outline-none focus:ring-2 focus:ring-[#0B8BD8]/30 focus:border-[#0B8BD8] transition-all bg-white"
               />
             </div>

@@ -59,7 +59,7 @@ const CaregiverProfile = () => {
 
   if (loading && !caregiver) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-8">
+      <div className="flex flex-col items-center justify-center min-h-100 text-center p-8">
         <Loader2 className="w-8 h-8 animate-spin text-[#0B8BD8] mb-3" />
         <p className="text-slate-500 font-medium text-sm">Loading caregiver profile...</p>
       </div>

@@ -47,7 +47,7 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
                     : 'bg-white text-gray-400 border-2 border-[#D5E4F2]'
                 }`}
               >
-                {isCompleted ? <Check className="w-5 h-5 stroke-[3]" /> : step.id}
+                {isCompleted ? <Check className="w-5 h-5 stroke-3" /> : step.id}
               </button>
               <span
                 className={`text-xs font-semibold mt-2 transition-colors ${
