@@ -223,8 +223,13 @@ export const addCaregiverReview = async (req, res) => {
     const { id } = req.params;
     const { reviewerName, rating, comment } = req.body;
 
-    if (!reviewerName || !rating || !comment) {
-      return res.status(400).json({ message: 'Please provide reviewer name, rating and comment' });
+    if (!reviewerName || !rating) {
+      return res.status(400).json({ message: 'Please provide reviewer name and rating' });
+    }
+
+    const numericRating = Number(rating);
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
     }
 
     let caregiver;
@@ -240,13 +245,15 @@ export const addCaregiverReview = async (req, res) => {
 
     const newReview = {
       id: (caregiver.reviewsData?.length || 0) + 1,
-      reviewerName,
-      rating: Number(rating),
-      comment,
+      reviewerName: String(reviewerName).trim(),
+      rating: numericRating,
+      comment: typeof comment === 'string' ? comment.trim() : '',
       date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
     };
 
+    if (!caregiver.reviewsData) caregiver.reviewsData = [];
     caregiver.reviewsData.push(newReview);
+    caregiver.markModified('reviewsData');
     caregiver.reviews = caregiver.reviewsData.length;
 
     // Recalculate average rating

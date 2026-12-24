@@ -14,6 +14,7 @@ const CaregiverProfile = () => {
     return caregiversData.find((item) => item.id === Number(id)) || null;
   });
   const [loading, setLoading] = useState<boolean>(true);
+  const [visibleReviewCount, setVisibleReviewCount] = useState(3);
 
   const handleBookCare = () => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -32,6 +33,7 @@ const CaregiverProfile = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
+    setVisibleReviewCount(3);
     if (!id) return;
 
     let isMounted = true;
@@ -76,6 +78,11 @@ const CaregiverProfile = () => {
       </div>
     )
   }
+
+  const clientReviews = [...(caregiver.reviewsData || [])].reverse();
+  const reviewCount = clientReviews.length > 0 ? clientReviews.length : (caregiver.reviews || 0);
+  const displayRating = reviewCount > 0 ? caregiver.rating : 0;
+  const visibleReviews = clientReviews.slice(0, visibleReviewCount);
 
   const initials = caregiver?.name
     ? caregiver.name
@@ -153,7 +160,11 @@ const CaregiverProfile = () => {
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-5 text-xs sm:text-sm text-[#6B7280]">
                   <div className="flex items-center gap-1.5 text-[#41474E] font-medium">
                     <Star className="h-4 w-4 text-[#F4B740] fill-current" />
-                    <span>{caregiver.rating} ({caregiver.reviews} reviews)</span>
+                    <span>
+                      {reviewCount > 0
+                        ? `${displayRating} (${reviewCount} reviews)`
+                        : 'No reviews yet'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-[#6B7280]">
                     <BriefcaseBusiness className="h-4 w-4 text-[#0B8BD8]" />
@@ -245,7 +256,7 @@ const CaregiverProfile = () => {
               <div className="rounded-2xl border border-[#E2ECF8] bg-[#F7FBFF] p-4 sm:p-5">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-white text-2xl sm:text-3xl font-bold text-[#111827] shadow-sm ring-1 ring-[#E2ECF8]">
-                    {caregiver.rating}
+                    {reviewCount > 0 ? displayRating : '—'}
                   </div>
 
                   <div className="flex flex-col gap-1">
@@ -253,20 +264,24 @@ const CaregiverProfile = () => {
                       {Array.from({ length: 5 }).map((_, index) => (
                         <Star
                           key={index}
-                          className={`h-4 w-4 ${index < Math.round(caregiver.rating) ? 'fill-current' : ''}`}
+                          className={`h-4 w-4 ${reviewCount > 0 && index < Math.round(Number(displayRating)) ? 'fill-current' : ''}`}
                         />
                       ))}
                     </div>
-                    <p className="text-xs sm:text-sm font-medium text-[#1F2937]">Based on {caregiver.reviews} verified reviews</p>
+                    <p className="text-xs sm:text-sm font-medium text-[#1F2937]">
+                      {reviewCount > 0
+                        ? `Based on ${reviewCount} verified review${reviewCount === 1 ? '' : 's'}`
+                        : 'No verified reviews yet'}
+                    </p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-4">
-                {caregiver.reviewsData.length > 0 ? (
-                  caregiver.reviewsData.map((review) => (
+                {visibleReviews.length > 0 ? (
+                  visibleReviews.map((review, index) => (
                     <article
-                      key={review.id}
+                      key={`${review.id}-${index}`}
                       className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(15,23,42,0.04)]"
                     >
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -285,19 +300,29 @@ const CaregiverProfile = () => {
                         </div>
                       </div>
 
-                      <p className="text-sm sm:text-[15px] leading-relaxed sm:leading-7 text-[#41474E]">{review.comment}</p>
+                      {review.comment ? (
+                        <p className="text-sm sm:text-[15px] leading-relaxed sm:leading-7 text-[#41474E]">{review.comment}</p>
+                      ) : null}
                     </article>
                   ))
                 ) : (
                   <article className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
-                    <p className="text-sm sm:text-[15px] leading-relaxed sm:leading-7 text-[#41474E]">{caregiver.reviewText}</p>
+                    <p className="text-sm sm:text-[15px] leading-relaxed sm:leading-7 text-[#6B7280]">
+                      No client reviews yet. When a family leaves a review after a completed visit, it will appear here.
+                    </p>
                   </article>
                 )}
               </div>
 
-              <button className="w-full sm:w-fit rounded-full bg-[#0B8BD8] cursor-pointer px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0879B6]">
-                Load more reviews
-              </button>
+              {clientReviews.length > visibleReviewCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleReviewCount((count) => count + 3)}
+                  className="w-full sm:w-fit rounded-full bg-[#0B8BD8] cursor-pointer px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0879B6]"
+                >
+                  Load more reviews
+                </button>
+              )}
             </div>
           </div>
 

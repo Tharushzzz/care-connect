@@ -6,7 +6,7 @@ const reviewSchema = new mongoose.Schema(
     reviewerName: { type: String, required: true },
     rating: { type: Number, required: true, min: 1, max: 5 },
     date: { type: String, default: () => new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) },
-    comment: { type: String, required: true },
+    comment: { type: String, default: '' },
   },
   { _id: false }
 );

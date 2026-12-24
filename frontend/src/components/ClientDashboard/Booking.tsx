@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Search, Calendar, MessageSquare, Star, X, CheckCircle2, ChevronRight, Loader2 } from 'lucide-react';
 import CaregiversData from '../../../config/Caregivers';
+import { useAuth } from '../../hooks/useAuth';
 
 interface BookingItem {
   id: string;
@@ -22,6 +23,7 @@ interface BookingItem {
 
 export const Booking: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   // Find caregiver images from config data
   const getCaregiverAvatar = (id: number) => {
@@ -81,6 +83,9 @@ export const Booking: React.FC = () => {
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<string[]>([]);
+  const [reviewedCaregiverId, setReviewedCaregiverId] = useState<string | number>('');
 
   const handleCancelBooking = async (bookingId: string) => {
     if (window.confirm('Are you sure you want to cancel this booking?')) {
@@ -103,18 +108,49 @@ export const Booking: React.FC = () => {
     }
   };
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedBookingForReview) return;
     if (rating === 0) {
       alert('Please select a star rating.');
       return;
     }
-    // Perform review submit action (here we just switch modals)
-    setSelectedBookingForReview(null);
-    setShowSuccessModal(true);
-    // Reset form
-    setRating(0);
-    setComment('');
+
+    const reviewerName =
+      [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
+      user?.name ||
+      'Family member';
+
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(`/api/caregivers/${selectedBookingForReview.caregiverId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewerName,
+          rating,
+          comment: comment.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || 'Could not save your review. Please try again.');
+        return;
+      }
+
+      setReviewedBookingIds((prev) => [...prev, selectedBookingForReview.id]);
+      setReviewedCaregiverId(selectedBookingForReview.caregiverId);
+      setSelectedBookingForReview(null);
+      setShowSuccessModal(true);
+      setRating(0);
+      setComment('');
+    } catch (err) {
+      console.error('Failed to submit review:', err);
+      alert('Could not save your review. Please try again.');
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   // Filter Bookings
@@ -288,7 +324,7 @@ export const Booking: React.FC = () => {
                       Message
                     </button>
 
-                    {booking.status === 'Completed' && (
+                    {booking.status === 'Completed' && !reviewedBookingIds.includes(booking.id) && (
                       <button
                         onClick={() => setSelectedBookingForReview(booking)}
                         className="px-4 py-2 bg-[#0686CD] hover:bg-[#0071A8] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
@@ -402,9 +438,10 @@ export const Booking: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-[#0686CD] hover:bg-[#0071A8] text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer text-center"
+                  disabled={submittingReview}
+                  className="flex-1 py-3 bg-[#0686CD] hover:bg-[#0071A8] disabled:opacity-70 text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer text-center"
                 >
-                  Submit Review
+                  {submittingReview ? 'Submitting...' : 'Submit Review'}
                 </button>
               </div>
             </form>
@@ -443,7 +480,7 @@ export const Booking: React.FC = () => {
               <button
                 onClick={() => {
                   setShowSuccessModal(false);
-                  navigate(`/messages?caregiver=${selectedBookingForReview?.caregiverId || ''}`);
+                  navigate(`/messages?caregiver=${reviewedCaregiverId || ''}`);
                 }}
                 className="w-full py-3 border border-[#D0D5DD] hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-xl transition-all cursor-pointer"
               >
