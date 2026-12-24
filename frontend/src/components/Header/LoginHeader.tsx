@@ -25,9 +25,9 @@ import type { User } from '../../../config/User';
 import CaregiversData from '../../../config/Caregivers';
 import NotificationsData from '../../../config/Notifications';
 import type { NotificationItem } from '../../../config/Notifications';
-import MessagesData from '../../../config/Messages';
 import type { MessageItem } from '../../../config/Messages';
 import { useAuth } from '../../hooks/useAuth';
+import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import { optimizeCloudinaryUrl } from '../../utils/cloudinary';
 
 export type { NotificationItem, MessageItem };
@@ -41,14 +41,15 @@ export interface LoginHeaderProps {
 
 const defaultUser: User = UsersData[0];
 const defaultNotifications: NotificationItem[] = NotificationsData;
-const defaultUnreadMessagesCount: number = MessagesData.filter((m) => m.unread).length;
 
 export const LoginHeader: React.FC<LoginHeaderProps> = ({
   user: propUser,
   notifications: initialNotifications = defaultNotifications,
-  unreadMessagesCount = defaultUnreadMessagesCount,
+  unreadMessagesCount: unreadMessagesCountProp,
   onLogout,
 }) => {
+  const liveUnreadMessages = useUnreadMessages();
+  const unreadMessagesCount = unreadMessagesCountProp ?? liveUnreadMessages;
   const { user: authUser, logout: authLogout } = useAuth();
 
   const user: User = {

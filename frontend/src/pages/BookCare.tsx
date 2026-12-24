@@ -12,6 +12,7 @@ import Step3Payment from '../components/Booking/Step3Payment';
 import Step4Finish from '../components/Booking/Step4Finish';
 import { useAuth } from '../hooks/useAuth';
 import { optimizeCloudinaryUrl } from '../utils/cloudinary';
+import { calculateBookingPrice, formatLkr } from '../utils/bookingPrice';
 
 export const BookCare: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -74,6 +75,14 @@ export const BookCare: React.FC = () => {
 
   const [bookingRef, setBookingRef] = useState<string>('');
 
+  const price = calculateBookingPrice({
+    rate: selectedCaregiver.rate,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+  });
+
   const steps = [
     { id: 1, label: 'Service' },
     { id: 2, label: 'Review' },
@@ -131,8 +140,8 @@ export const BookCare: React.FC = () => {
             startTime: startTime || '09:00 AM',
             endTime: endTime || '05:00 PM',
             location: `${streetAddress}${city ? ', ' + city : ''}${zipCode ? ' ' + zipCode : ''}`.trim(),
-            totalPrice: 28000.0,
-            days: 1,
+            totalPrice: Number(price.total.toFixed(2)),
+            days: price.days,
             notes: `${selectedRequirements.join(', ')} ${additionalNotes ? '| Notes: ' + additionalNotes : ''}`.trim(),
           }),
         });
@@ -263,6 +272,7 @@ export const BookCare: React.FC = () => {
               setCardExpiry={setCardExpiry}
               cardCvc={cardCvc}
               setCardCvc={setCardCvc}
+              totalLabel={formatLkr(price.total)}
               onPrev={handlePrevStep}
               onNext={handleNextStep}
             />

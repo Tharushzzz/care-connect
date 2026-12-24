@@ -23,11 +23,10 @@ import UsersData from '../../config/User';
 import type { User } from '../../config/User';
 import NotificationsData from '../../config/Notifications';
 import type { NotificationItem } from '../../config/Notifications';
-import MessagesData from '../../config/Messages';
+import { useUnreadMessages } from '../hooks/useUnreadMessages';
 
 const defaultUser: User = UsersData[0];
 const defaultNotifications: NotificationItem[] = NotificationsData;
-const defaultUnreadMessagesCount: number = MessagesData.filter((m) => m.unread).length;
 
 export const DashboardLayout: React.FC = () => {
   const { user: authUser, logout } = useAuth();
@@ -69,7 +68,7 @@ export const DashboardLayout: React.FC = () => {
   }, [photoUrl]);
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
-  const unreadMessagesCount = defaultUnreadMessagesCount;
+  const unreadMessagesCount = useUnreadMessages();
 
   // Close menus on path changes
   useEffect(() => {

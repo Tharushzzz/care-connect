@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useUnreadMessages } from '../hooks/useUnreadMessages';
 import CaregiversData from '../../config/Caregivers';
 
 export const CaregiverDashboardLayout: React.FC = () => {
@@ -26,6 +27,7 @@ export const CaregiverDashboardLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
   const [unreadNotifications] = useState(2);
+  const unreadMessagesCount = useUnreadMessages();
   const [avatarError, setAvatarError] = useState(false);
 
   const caregiverName = authUser?.name || 'Sarah Jenkins';
@@ -59,7 +61,7 @@ export const CaregiverDashboardLayout: React.FC = () => {
     { name: 'Dashboard', path: '/caregiver', icon: LayoutDashboard, exact: true },
     { name: 'My Schedule', path: '/caregiver/schedule', icon: Calendar },
     { name: 'Earnings', path: '/caregiver/earnings', icon: DollarSign },
-    { name: 'Messages', path: '/caregiver/messages', icon: MessageSquare, badge: 1 },
+    { name: 'Messages', path: '/caregiver/messages', icon: MessageSquare, badge: unreadMessagesCount },
     { name: 'Profile', path: '/caregiver/profile', icon: UserIcon },
     { name: 'Notifications', path: '/caregiver/notifications', icon: Bell, badge: unreadNotifications },
     { name: 'Verification', path: '/caregiver/verification', icon: ShieldCheck },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import type { Caregiver } from '../../../config/Caregivers';
+import { calculateBookingPrice, formatHours, formatLkr } from '../../utils/bookingPrice';
 
 export interface Step2ReviewProps {
   selectedCaregiver: Caregiver;
@@ -33,6 +34,15 @@ export const Step2Review: React.FC<Step2ReviewProps> = ({
   onPrev,
   onNext,
 }) => {
+  const price = calculateBookingPrice({
+    rate: selectedCaregiver.rate,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+  });
+  const dayLabel = price.days === 1 ? '1 Day' : `${price.days} Days`;
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="border-b border-[#EEF4FA] pb-4">
@@ -116,19 +126,26 @@ export const Step2Review: React.FC<Step2ReviewProps> = ({
               <div className="flex justify-between">
                 <span>Caregiver Hourly Rate</span>
                 <span className="font-semibold text-[#0D182B]">
-                  {selectedCaregiver.rate}
+                  {formatLkr(price.hourly)}/hr
                 </span>
               </div>
 
               <div className="flex justify-between">
-                <span>Estimated Hours (2 Days)</span>
-                <span className="font-semibold text-[#0D182B]">16 hrs</span>
+                <span>Estimated Hours ({dayLabel})</span>
+                <span className="font-semibold text-[#0D182B]">{formatHours(price.hours)}</span>
               </div>
 
               <div className="flex justify-between">
-                <span>Service & Platform Fee</span>
+                <span>Care cost</span>
                 <span className="font-semibold text-[#0D182B]">
-                  LKR 1,500.00
+                  {formatLkr(price.careTotal)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span>Service & Platform Fee (10%)</span>
+                <span className="font-semibold text-[#0D182B]">
+                  {formatLkr(price.platformFee)}
                 </span>
               </div>
             </div>
@@ -138,7 +155,7 @@ export const Step2Review: React.FC<Step2ReviewProps> = ({
                 Total Due
               </span>
               <span className="text-2xl font-extrabold text-[#0B8BD8]">
-                LKR 57,500.00
+                {formatLkr(price.total)}
               </span>
             </div>
           </div>
