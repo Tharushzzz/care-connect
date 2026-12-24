@@ -4,8 +4,12 @@ const singleMessageSchema = new mongoose.Schema(
   {
     sender: {
       type: String,
-      enum: ['me', 'them'],
+      enum: ['me', 'them', 'family', 'caregiver'],
       required: true,
+    },
+    senderRole: {
+      type: String,
+      enum: ['family', 'caregiver'],
     },
     text: {
       type: String,
@@ -14,7 +18,7 @@ const singleMessageSchema = new mongoose.Schema(
     time: {
       type: String,
       default: () =>
-        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
     },
   },
   {
@@ -24,14 +28,30 @@ const singleMessageSchema = new mongoose.Schema(
 
 const messageThreadSchema = new mongoose.Schema(
   {
-    user: {
+    familyUser: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+    },
+    caregiverUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    caregiverProfileId: {
+      type: String,
+      default: '',
+    },
+    // Legacy numeric/mixed caregiver card id
+    caregiverId: {
+      type: mongoose.Schema.Types.Mixed,
       required: false,
     },
-    caregiverId: {
-      type: Number,
-      required: true,
+    familyName: {
+      type: String,
+      default: 'Family',
+    },
+    familyAvatar: {
+      type: String,
+      default: '',
     },
     name: {
       type: String,
@@ -51,14 +71,29 @@ const messageThreadSchema = new mongoose.Schema(
     },
     time: {
       type: String,
-      default: () =>
-        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      default: '',
     },
     unread: {
       type: Boolean,
       default: false,
     },
     unreadCount: {
+      type: Number,
+      default: 0,
+    },
+    familyUnread: {
+      type: Boolean,
+      default: false,
+    },
+    familyUnreadCount: {
+      type: Number,
+      default: 0,
+    },
+    caregiverUnread: {
+      type: Boolean,
+      default: false,
+    },
+    caregiverUnreadCount: {
       type: Number,
       default: 0,
     },

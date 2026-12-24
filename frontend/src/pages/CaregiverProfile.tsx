@@ -364,7 +364,20 @@ const CaregiverProfile = () => {
                 >
                   Book Consultation
                 </button>
-                <button className="flex w-full items-center justify-center gap-2 rounded-full border border-[#CFE3F7] bg-white px-5 py-3 text-sm font-semibold text-[#0B8BD8] transition hover:border-[#0B8BD8] hover:bg-[#F4FAFF] cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetCgId = caregiver?.id ?? id;
+                    if (!isLoggedIn) {
+                      navigate('/signup', {
+                        state: { role: 'family', redirect: `/messages?caregiver=${targetCgId}` },
+                      });
+                      return;
+                    }
+                    navigate(`/messages?caregiver=${targetCgId}`);
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[#CFE3F7] bg-white px-5 py-3 text-sm font-semibold text-[#0B8BD8] transition hover:border-[#0B8BD8] hover:bg-[#F4FAFF] cursor-pointer"
+                >
                   <MessageCircle className="h-4 w-4" />
                   Message Caregiver
                 </button>

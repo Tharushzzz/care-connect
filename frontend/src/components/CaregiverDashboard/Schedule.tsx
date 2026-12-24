@@ -16,6 +16,7 @@ interface BookingItem {
   _id: string;
   id?: string;
   bookingCode?: string;
+  user?: string;
   userName?: string;
   userEmail?: string;
   userPhone?: string;
@@ -271,7 +272,7 @@ export const CaregiverSchedule: React.FC = () => {
                         </a>
                       )}
                       <Link
-                        to="/caregiver/messages"
+                        to={b.user ? `/caregiver/messages?family=${b.user}` : '/caregiver/messages'}
                         className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
                       >
                         <MessageSquare className="w-3.5 h-3.5 text-slate-500" />

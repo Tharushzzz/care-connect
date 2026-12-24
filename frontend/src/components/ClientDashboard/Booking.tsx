@@ -281,7 +281,7 @@ export const Booking: React.FC = () => {
 
                   <div className="flex gap-2">
                     <button
-                      onClick={() => navigate('/messages')}
+                      onClick={() => navigate(`/messages?caregiver=${booking.caregiverId}`)}
                       className="px-4 py-2 border border-[#D0D5DD] hover:border-[#0686CD] hover:bg-[#F4FBFF] text-gray-700 hover:text-[#0686CD] text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
@@ -443,7 +443,7 @@ export const Booking: React.FC = () => {
               <button
                 onClick={() => {
                   setShowSuccessModal(false);
-                  navigate('/messages');
+                  navigate(`/messages?caregiver=${selectedBookingForReview?.caregiverId || ''}`);
                 }}
                 className="w-full py-3 border border-[#D0D5DD] hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-xl transition-all cursor-pointer"
               >

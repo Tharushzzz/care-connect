@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Send, Paperclip, Image, Smile, Phone, Video, Info, ArrowLeft, CheckCheck, Loader2, MessageSquare } from 'lucide-react';
 import CaregiversData from '../../../config/Caregivers';
 
@@ -23,8 +24,18 @@ interface ChatThread {
   messages: MessageLog[];
 }
 
+const authHeaders = (json = false): HeadersInit => {
+  const token = localStorage.getItem('careconnect_token');
+  return {
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+};
+
 export const Message: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [searchParams] = useSearchParams();
+  const caregiverQuery = searchParams.get('caregiver') || '';
 
   // Retrieve caregiver profile avatars
   const getCaregiverAvatar = (id: number) => {
@@ -39,46 +50,60 @@ export const Message: React.FC = () => {
   const [viewingChatPaneOnMobile, setViewingChatPaneOnMobile] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Load threads from MongoDB API
+  // Load threads shared with the logged-in caregiver, and refresh so replies appear
   useEffect(() => {
-    const fetchThreads = async () => {
+    let cancelled = false;
+
+    const mapThreads = (data: any[]): ChatThread[] =>
+      data.map((t: any) => ({
+        id: t._id || t.id,
+        caregiverId: t.caregiverId,
+        name: t.name,
+        role: t.role,
+        avatar: t.avatar || getCaregiverAvatar(Number(t.caregiverId)),
+        lastMessage: t.lastMessage || '',
+        time: t.time || '',
+        unread: !!t.unread,
+        unreadCount: t.unreadCount || 0,
+        online: !!t.online,
+        messages: (t.messages || []).map((m: any) => ({
+          id: m._id || m.id || String(Math.random()),
+          sender: m.sender,
+          text: m.text,
+          time: m.time,
+        })),
+      }));
+
+    const fetchThreads = async (initial: boolean) => {
       try {
-        setLoading(true);
-        const res = await fetch('/api/messages');
-        if (res.ok) {
-          const data = await res.json();
-          const mapped: ChatThread[] = data.map((t: any) => ({
-            id: t._id || t.id,
-            caregiverId: t.caregiverId,
-            name: t.name,
-            role: t.role,
-            avatar: t.avatar || getCaregiverAvatar(t.caregiverId),
-            lastMessage: t.lastMessage,
-            time: t.time,
-            unread: t.unread,
-            unreadCount: t.unreadCount || 0,
-            online: t.online,
-            messages: (t.messages || []).map((m: any) => ({
-              id: m._id || m.id || String(Math.random()),
-              sender: m.sender,
-              text: m.text,
-              time: m.time,
-            })),
-          }));
-          setThreads(mapped);
-          if (mapped.length > 0) {
-            setActiveThreadId(mapped[0].id);
-          }
-        }
+        if (initial) setLoading(true);
+        const query = caregiverQuery ? `?caregiverId=${encodeURIComponent(caregiverQuery)}` : '';
+        const res = await fetch(`/api/messages${query}`, { headers: authHeaders() });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const mapped = mapThreads(data);
+        setThreads(mapped);
+        setActiveThreadId((prev) => {
+          if (prev && mapped.some((t) => t.id === prev)) return prev;
+          const match = caregiverQuery
+            ? mapped.find((t) => String(t.caregiverId) === String(caregiverQuery))
+            : undefined;
+          return match?.id || mapped[0]?.id || '';
+        });
       } catch (err) {
         console.error('Failed to load messages from server:', err);
       } finally {
-        setLoading(false);
+        if (initial && !cancelled) setLoading(false);
       }
     };
 
-    fetchThreads();
-  }, []);
+    fetchThreads(true);
+    const timer = window.setInterval(() => fetchThreads(false), 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [caregiverQuery]);
 
   const activeThread = threads.find((t) => t.id === activeThreadId) || threads[0] || null;
 
@@ -101,7 +126,7 @@ export const Message: React.FC = () => {
             : t
         )
       );
-      fetch(`/api/messages/${activeThread.id}/read`, { method: 'PATCH' }).catch(console.error);
+      fetch(`/api/messages/${activeThread.id}/read`, { method: 'PATCH', headers: authHeaders() }).catch(console.error);
     }
   }, [activeThreadId, activeThread?.unread]);
 
@@ -140,8 +165,8 @@ export const Message: React.FC = () => {
     try {
       await fetch(`/api/messages/${targetThreadId}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: messageText, sender: 'me' }),
+        headers: authHeaders(true),
+        body: JSON.stringify({ text: messageText }),
       });
     } catch (err) {
       console.error('Failed to save message to server:', err);

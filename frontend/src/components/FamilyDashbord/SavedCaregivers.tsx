@@ -420,7 +420,7 @@ export const SavedCaregivers: React.FC = () => {
                     </button>
 
                     <Link
-                      to="/messages"
+                      to={`/messages?caregiver=${cgId}`}
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#E0EBF3] text-gray-700 text-sm font-semibold hover:bg-[#F2F8FD] hover:text-[#0686CD] hover:border-[#0686CD] transition cursor-pointer"
                     >
                       <MessageSquare className="w-4 h-4 text-[#0686CD]" />
