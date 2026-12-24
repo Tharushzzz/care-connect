@@ -9,6 +9,7 @@ import messageRoutes from './routes/messageRoutes.js';
 import caregiverRoutes from './routes/caregiverRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { syncCaregiversFromUsers } from './controllers/caregiverController.js';
+import paymentRoutes from "./routes/paymentRoutes.js";
 
 if (!process.env.VERCEL) {
   dns.setServers(['1.1.1.1', '8.8.8.8']);
@@ -39,6 +40,9 @@ app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ limit: '25mb', extended: true }));
 
+// PayHere sends URL-encoded notification data
+app.use(express.urlencoded({ extended: false }));
+
 // Ensure MongoDB is connected before handling API requests (important for Vercel serverless cold starts)
 app.use('/api', async (req, res, next) => {
   try {
@@ -56,6 +60,7 @@ app.use('/api/caregivers', caregiverRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use("/api/payments", paymentRoutes);
 
 app.get('/', (req, res) => {
   res.send('CareConnect API is running...');
