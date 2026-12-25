@@ -10,6 +10,7 @@ const FindCaregivers = lazy(() => import('./pages/FindCaregivers.tsx'));
 const CaregiverProfile = lazy(() => import('./pages/CaregiverProfile.tsx'));
 const Login = lazy(() => import('./pages/Login.tsx'));
 const BookCare = lazy(() => import('./pages/BookCare.tsx'));
+const PaymentResult = lazy(() => import('./pages/PaymentResult.tsx'));
 const Signup = lazy(() => import('./pages/Signup.tsx'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword.tsx'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.tsx'));
@@ -46,6 +47,8 @@ const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: '/find-caregivers', element: <FindCaregivers /> },
       { path: '/find-caregivers/:id', element: <CaregiverProfile /> },
+      { path: '/payment/success', element: <PaymentResult /> },
+      { path: '/payment/cancel', element: <PaymentResult cancelled /> },
 
       // 2. Public-Only Auth Pages (redirects authenticated users away from /login & /signup)
       {

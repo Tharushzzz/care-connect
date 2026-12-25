@@ -1,5 +1,5 @@
+import './config/loadEnv.js';
 import express from 'express';
-import dotenv from 'dotenv';
 import dns from 'dns';
 import cors from 'cors';
 import connectDB from './config/db.js';
@@ -14,8 +14,6 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 if (!process.env.VERCEL) {
   dns.setServers(['1.1.1.1', '8.8.8.8']);
 }
-
-dotenv.config();
 
 const port = process.env.PORT || 5000;
 const app = express();

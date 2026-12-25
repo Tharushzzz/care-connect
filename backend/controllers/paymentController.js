@@ -7,8 +7,28 @@ import {
   verifyPayHereSignature,
 } from "../utils/payhere.js";
 
-const merchantId = process.env.PAYHERE_MERCHANT_ID;
-const merchantSecret = process.env.PAYHERE_MERCHANT_SECRET;
+const payhereConfig = () => ({
+  merchantId: (process.env.PAYHERE_MERCHANT_ID || "").trim(),
+  merchantSecret: (process.env.PAYHERE_MERCHANT_SECRET || "").trim(),
+  checkoutUrl: (
+    process.env.PAYHERE_CHECKOUT_URL ||
+    "https://sandbox.payhere.lk/pay/checkout"
+  ).trim(),
+  frontendUrl: (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, ""),
+  backendUrl: (process.env.BACKEND_URL || "http://localhost:5000").replace(/\/$/, ""),
+});
+
+const splitName = (user, customer = {}) => {
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim()
+    || user?.name
+    || [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim()
+    || "Family Member";
+  const parts = fullName.split(/\s+/);
+  return {
+    firstName: (customer.firstName || parts[0] || "Family").slice(0, 50),
+    lastName: (customer.lastName || parts.slice(1).join(" ") || "Member").slice(0, 50),
+  };
+};
 
 // ======================================
 // CREATE PAYMENT
@@ -27,16 +47,24 @@ export const createPayment = async (req, res) => {
       });
     }
 
-    if (!bookingId || !customer) {
+    const { merchantId, merchantSecret, checkoutUrl, frontendUrl, backendUrl } = payhereConfig();
+
+    if (!merchantId || !merchantSecret) {
+      return res.status(500).json({
+        message: "PayHere merchant settings are missing on the server",
+      });
+    }
+
+    if (!bookingId) {
       return res.status(400).json({
-        message: "Booking ID and customer details are required",
+        message: "Booking ID is required",
       });
     }
 
     // Find booking belonging to logged-in customer
     const booking = await Booking.findOne({
       _id: bookingId,
-      clientId: userId,
+      user: userId,
     });
 
     if (!booking) {
@@ -46,7 +74,7 @@ export const createPayment = async (req, res) => {
     }
 
     // Get amount from database, never from frontend
-    const amount = Number(booking.totalAmount);
+    const amount = Number(booking.totalPrice);
 
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({
@@ -56,8 +84,18 @@ export const createPayment = async (req, res) => {
 
     const formattedAmount = amount.toFixed(2);
     const currency = "LKR";
+    const orderId = `CC${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`.toUpperCase();
+    const { firstName, lastName } = splitName(req.user, customer || {});
+    const email = (customer?.email || req.user?.email || "").trim();
+    const phone = String(customer?.phone || req.user?.phone || "").replace(/[^\d+]/g, "");
+    const address = (customer?.address || booking.location || "Colombo").trim();
+    const city = (customer?.city || "Colombo").trim();
 
-    const orderId = `CC-${crypto.randomUUID()}`;
+    if (!email || !phone) {
+      return res.status(400).json({
+        message: "A phone number and email are required before PayHere checkout",
+      });
+    }
 
     // Save payment in MongoDB
     await Payment.create({
@@ -69,7 +107,10 @@ export const createPayment = async (req, res) => {
       status: "PENDING",
     });
 
-    // Generate PayHere hash
+    booking.paymentStatus = "PENDING";
+    await booking.save();
+
+    // Generate PayHere hash from the same amount string sent to checkout
     const hash = generatePayHereHash(
       merchantId,
       orderId,
@@ -81,27 +122,18 @@ export const createPayment = async (req, res) => {
     // Checkout details
     const checkoutData = {
       merchant_id: merchantId,
-
-      return_url:
-        `${process.env.FRONTEND_URL}/payment/success`,
-
-      cancel_url:
-        `${process.env.FRONTEND_URL}/payment/cancel`,
-
-      notify_url:
-        `${process.env.BACKEND_URL}/api/payments/notify`,
-
-      first_name: customer.firstName,
-      last_name: customer.lastName,
-      email: customer.email,
-      phone: customer.phone,
-      address: customer.address,
-      city: customer.city,
-      country: customer.country || "Sri Lanka",
-
+      return_url: `${frontendUrl}/payment/success?order_id=${encodeURIComponent(orderId)}`,
+      cancel_url: `${frontendUrl}/payment/cancel?order_id=${encodeURIComponent(orderId)}`,
+      notify_url: `${backendUrl}/api/payments/notify`,
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      phone,
+      address,
+      city,
+      country: customer?.country || "Sri Lanka",
       order_id: orderId,
-      items: `CareConnect Booking ${bookingId}`,
-
+      items: "CareConnect care booking",
       currency,
       amount: formattedAmount,
       hash,
@@ -109,7 +141,7 @@ export const createPayment = async (req, res) => {
 
     return res.status(200).json({
       message: "Payment initialized successfully",
-      checkoutUrl: process.env.PAYHERE_CHECKOUT_URL,
+      checkoutUrl,
       payment: checkoutData,
     });
 
@@ -141,8 +173,10 @@ export const paymentNotification = async (req, res) => {
       status_message,
     } = req.body;
 
+    const { merchantId, merchantSecret } = payhereConfig();
+
     // Verify merchant
-    if (merchant_id !== merchantId) {
+    if (!merchantId || merchant_id !== merchantId) {
       return res.status(400).send("Invalid merchant");
     }
 
@@ -217,11 +251,9 @@ export const paymentNotification = async (req, res) => {
     await payment.save();
 
     // Update booking after successful payment
-    if (paymentStatus === "PAID") {
-      await Booking.findByIdAndUpdate(payment.bookingId, {
-        paymentStatus: "PAID",
-      });
-    }
+    await Booking.findByIdAndUpdate(payment.bookingId, {
+      paymentStatus,
+    });
 
     console.log(
       `PayHere payment ${order_id}: ${paymentStatus}`

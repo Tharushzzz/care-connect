@@ -13,6 +13,7 @@ import Step4Finish from '../components/Booking/Step4Finish';
 import { useAuth } from '../hooks/useAuth';
 import { optimizeCloudinaryUrl } from '../utils/cloudinary';
 import { calculateBookingPrice, formatLkr } from '../utils/bookingPrice';
+import { submitPayHereCheckout } from '../utils/payhereCheckout';
 
 export const BookCare: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -58,20 +59,8 @@ export const BookCare: React.FC = () => {
   const [zipCode, setZipCode] = useState<string>(defaultBookingData.zipCode || '');
   const [additionalNotes, setAdditionalNotes] = useState<string>(defaultBookingData.additionalNotes || '');
 
-  // Payment Form State
-  const [cardNumber, setCardNumber] = useState<string>('');
-  const [cardExpiry, setCardExpiry] = useState<string>('');
-  const [cardCvc, setCardCvc] = useState<string>('');
-  const [cardName, setCardName] = useState<string>(
-    user?.name || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '')
-  );
-
-  useEffect(() => {
-    if (user && !cardName) {
-      const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.name || '';
-      if (fullName) setCardName(fullName);
-    }
-  }, [user]);
+  const [paying, setPaying] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
 
   const [bookingRef, setBookingRef] = useState<string>('');
 
@@ -110,57 +99,104 @@ export const BookCare: React.FC = () => {
       }
     }
 
-    if (currentStep === 3) {
-      try {
-        const token = localStorage.getItem('careconnect_token');
-        const mappedService =
-          serviceType === 'elderly'
-            ? 'Elderly Care'
-            : serviceType === 'child'
-            ? 'Child Care'
-            : serviceType === 'special'
-            ? 'Special Needs Care'
-            : 'General Care';
-
-        const res = await fetch('/api/bookings', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            caregiverId: selectedCaregiver.id || (selectedCaregiver as any)._id || caregiverId,
-            caregiverUserId: (selectedCaregiver as any).userId,
-            caregiverName: selectedCaregiver.name,
-            caregiverRole: selectedCaregiver.role,
-            caregiverAvatar: selectedCaregiver.profileImage,
-            serviceType: mappedService,
-            startDate,
-            endDate: endDate || startDate,
-            startTime: startTime || '09:00 AM',
-            endTime: endTime || '05:00 PM',
-            location: `${streetAddress}${city ? ', ' + city : ''}${zipCode ? ' ' + zipCode : ''}`.trim(),
-            totalPrice: Number(price.total.toFixed(2)),
-            days: price.days,
-            notes: `${selectedRequirements.join(', ')} ${additionalNotes ? '| Notes: ' + additionalNotes : ''}`.trim(),
-          }),
-        });
-
-        if (res.ok) {
-          const createdBooking = await res.json();
-          setBookingRef(createdBooking.bookingCode || 'BK-' + Math.floor(100000 + Math.random() * 900000));
-        } else {
-          setBookingRef('BK-' + Math.floor(100000 + Math.random() * 900000));
-        }
-      } catch (err) {
-        console.error('Error posting booking to MongoDB:', err);
-        setBookingRef('BK-' + Math.floor(100000 + Math.random() * 900000));
-      }
-    }
-
-    if (currentStep < 4) {
+    if (currentStep < 3) {
       setCurrentStep((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const startPayHereCheckout = async () => {
+    setPaymentError('');
+    if (!streetAddress.trim() || !city.trim()) {
+      setPaymentError('Add a street address and city before paying.');
+      return;
+    }
+    if (!user?.phone || !user.email) {
+      setPaymentError('Add a phone number and email on your profile before paying. PayHere requires both.');
+      return;
+    }
+
+    const token = localStorage.getItem('careconnect_token');
+    if (!token) {
+      setPaymentError('Please log in again before paying.');
+      return;
+    }
+
+    const mappedService =
+      serviceType === 'elderly'
+        ? 'Elderly Care'
+        : serviceType === 'child'
+        ? 'Child Care'
+        : serviceType === 'special'
+        ? 'Special Needs Care'
+        : 'General Care';
+
+    setPaying(true);
+    try {
+      const bookingRes = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          caregiverId: selectedCaregiver.id || (selectedCaregiver as { _id?: string })._id || caregiverId,
+          caregiverUserId: (selectedCaregiver as { userId?: string }).userId,
+          caregiverName: selectedCaregiver.name,
+          caregiverRole: selectedCaregiver.role,
+          caregiverAvatar: selectedCaregiver.profileImage,
+          serviceType: mappedService,
+          startDate,
+          endDate: endDate || startDate,
+          startTime: startTime || '09:00 AM',
+          endTime: endTime || '05:00 PM',
+          location: `${streetAddress}${city ? ', ' + city : ''}${zipCode ? ' ' + zipCode : ''}`.trim(),
+          totalPrice: Number(price.total.toFixed(2)),
+          days: price.days,
+          notes: `${selectedRequirements.join(', ')} ${additionalNotes ? '| Notes: ' + additionalNotes : ''}`.trim(),
+        }),
+      });
+
+      const createdBooking = await bookingRes.json().catch(() => ({}));
+      if (!bookingRes.ok || !createdBooking._id) {
+        setPaymentError(createdBooking.message || 'Could not create the booking.');
+        return;
+      }
+
+      setBookingRef(createdBooking.bookingCode || '');
+
+      const payRes = await fetch('/api/payments/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          bookingId: createdBooking._id,
+          customer: {
+            firstName: user.firstName || '',
+            lastName: user.lastName || '',
+            email: user.email,
+            phone: user.phone,
+            address: streetAddress,
+            city,
+            country: 'Sri Lanka',
+          },
+        }),
+      });
+
+      const payData = await payRes.json().catch(() => ({}));
+      if (!payRes.ok || !payData.checkoutUrl || !payData.payment) {
+        setPaymentError(payData.message || 'Could not start PayHere checkout.');
+        return;
+      }
+
+      submitPayHereCheckout(payData.checkoutUrl, payData.payment);
+    } catch (err) {
+      console.error('PayHere checkout failed:', err);
+      setPaymentError('Could not reach the payment server.');
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -264,17 +300,11 @@ export const BookCare: React.FC = () => {
           {/* STEP 3: PAYMENT */}
           {currentStep === 3 && (
             <Step3Payment
-              cardName={cardName}
-              setCardName={setCardName}
-              cardNumber={cardNumber}
-              setCardNumber={setCardNumber}
-              cardExpiry={cardExpiry}
-              setCardExpiry={setCardExpiry}
-              cardCvc={cardCvc}
-              setCardCvc={setCardCvc}
               totalLabel={formatLkr(price.total)}
+              paying={paying}
+              error={paymentError}
               onPrev={handlePrevStep}
-              onNext={handleNextStep}
+              onPay={startPayHereCheckout}
             />
           )}
 
