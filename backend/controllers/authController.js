@@ -255,6 +255,13 @@ export const updateUserProfile = async (req, res) => {
       if (req.body.bio !== undefined) user.bio = req.body.bio;
 
       if (req.body.password) {
+        const currentPassword = req.body.currentPassword;
+        if (!currentPassword || !(await user.matchPassword(currentPassword))) {
+          return res.status(400).json({ message: 'Current password is incorrect' });
+        }
+        if (String(req.body.password).length < 4) {
+          return res.status(400).json({ message: 'Password must be at least 4 characters long' });
+        }
         user.password = req.body.password;
       }
 

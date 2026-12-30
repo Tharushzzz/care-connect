@@ -12,6 +12,7 @@ import {
   createStaffMember,
   forgotPassword,
   resetPassword,
+  changePassword,
 } from '../controllers/authController.js';
 import { protect, admin, staffOrAdmin } from '../middleware/authMiddleware.js';
 
@@ -21,6 +22,7 @@ router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
+router.put('/password', protect, changePassword);
 router.get('/users', protect, staffOrAdmin, getAllUsers);
 router.post('/staff', protect, admin, createStaffMember);
 router.patch('/users/:id/status', protect, staffOrAdmin, updateUserStatus);
