@@ -68,6 +68,12 @@ const LoginInputs: React.FC = () => {
         </p>
       </div>
 
+      {(location.state as { message?: string } | null)?.message && !error && (
+        <div className="p-4 rounded-xl bg-[#E2F1FF] border border-[#0686CD] text-sm font-medium text-[#0D182B]">
+          {(location.state as { message?: string }).message}
+        </div>
+      )}
+
       {/* Error Message Alert */}
       {error && (
         <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 animate-in fade-in duration-200">

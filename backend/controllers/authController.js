@@ -1,5 +1,7 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { isEmailConfigured, sendOtpEmail } from '../utils/sendEmail.js';
 import Caregiver from '../models/Caregiver.js';
 import Notification from '../models/Notification.js';
 
@@ -667,5 +669,128 @@ export const deleteUser = async (req, res) => {
   } catch (error) {
     console.error('Delete user error:', error);
     res.status(500).json({ message: 'Server error deleting user' });
+  }
+};
+
+const hashOtp = (otp) => crypto.createHash('sha256').update(String(otp)).digest('hex');
+
+const otpMatches = (otp, storedHash) => {
+  const nextHash = hashOtp(otp);
+  const left = Buffer.from(nextHash);
+  const right = Buffer.from(String(storedHash || ''));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
+const clearResetOtp = (user) => {
+  user.resetOtpHash = '';
+  user.resetOtpExpires = null;
+  user.resetOtpSentAt = null;
+  user.resetOtpAttempts = 0;
+};
+
+// @desc    Email a one-time password reset code
+// @route   POST /api/auth/forgot-password
+// @access  Public
+export const forgotPassword = async (req, res) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    if (!isEmailConfigured()) {
+      return res.status(500).json({
+        message: 'Email is not configured. Add SMTP_USER and SMTP_PASS on the server.',
+      });
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+resetOtpHash +resetOtpExpires +resetOtpSentAt +resetOtpAttempts'
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: 'No account found with that email' });
+    }
+
+    if (user.resetOtpSentAt && Date.now() - new Date(user.resetOtpSentAt).getTime() < 60 * 1000) {
+      return res.status(429).json({ message: 'Please wait a minute before requesting another code' });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    user.resetOtpHash = hashOtp(otp);
+    user.resetOtpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    user.resetOtpSentAt = new Date();
+    user.resetOtpAttempts = 0;
+    await user.save();
+
+    try {
+      await sendOtpEmail({ to: user.email, otp, name: user.firstName });
+    } catch (mailError) {
+      console.error('OTP email error:', mailError);
+      clearResetOtp(user);
+      await user.save();
+      return res.status(500).json({
+        message: 'Could not send the reset code. Check the email settings and try again.',
+      });
+    }
+
+    return res.json({ message: 'A reset code was sent to your email' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ message: 'Server error sending reset code' });
+  }
+};
+
+// @desc    Reset password with the emailed OTP
+// @route   POST /api/auth/reset-password
+// @access  Public
+export const resetPassword = async (req, res) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const otp = String(req.body.otp || '').trim();
+    const password = String(req.body.password || '');
+
+    if (!email || !otp || !password) {
+      return res.status(400).json({ message: 'Email, code, and new password are required' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+resetOtpHash +resetOtpExpires +resetOtpAttempts'
+    );
+
+    if (!user || !user.resetOtpHash || !user.resetOtpExpires) {
+      return res.status(400).json({ message: 'Invalid or expired code' });
+    }
+
+    if (new Date(user.resetOtpExpires).getTime() < Date.now()) {
+      clearResetOtp(user);
+      await user.save();
+      return res.status(400).json({ message: 'That code has expired. Request a new one.' });
+    }
+
+    if ((user.resetOtpAttempts || 0) >= 5) {
+      clearResetOtp(user);
+      await user.save();
+      return res.status(400).json({ message: 'Too many attempts. Request a new code.' });
+    }
+
+    if (!otpMatches(otp, user.resetOtpHash)) {
+      user.resetOtpAttempts = (user.resetOtpAttempts || 0) + 1;
+      await user.save();
+      return res.status(400).json({ message: 'Invalid code' });
+    }
+
+    user.password = password;
+    clearResetOtp(user);
+    await user.save();
+
+    return res.json({ message: 'Password updated. You can log in now.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({ message: 'Server error resetting password' });
   }
 };

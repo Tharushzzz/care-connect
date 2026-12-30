@@ -10,6 +10,8 @@ import {
   submitVerificationStep,
   reviewVerificationStep,
   createStaffMember,
+  forgotPassword,
+  resetPassword,
 } from '../controllers/authController.js';
 import { protect, admin, staffOrAdmin } from '../middleware/authMiddleware.js';
 
@@ -17,6 +19,8 @@ const router = express.Router();
 
 router.post('/register', registerUser);
 router.post('/login', loginUser);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
 router.get('/users', protect, staffOrAdmin, getAllUsers);
 router.post('/staff', protect, admin, createStaffMember);
 router.patch('/users/:id/status', protect, staffOrAdmin, updateUserStatus);
