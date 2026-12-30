@@ -69,16 +69,12 @@ app.get('/api', (req, res) => {
 });
 
 if (!process.env.VERCEL) {
-  ensureInitialized()
-    .then(() => {
-      app.listen(port, () => {
-        console.log(`Server is running on http://localhost:${port}`);
-      });
-    })
-    .catch((error) => {
-      console.error(`Error connecting to MongoDB: ${error.message}`);
-      process.exit(1);
-    });
+  app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`);
+  });
+  ensureInitialized().catch((error) => {
+    console.error(`Error connecting to MongoDB: ${error.message}`);
+  });
 }
 
 export default app;

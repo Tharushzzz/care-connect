@@ -27,7 +27,12 @@ const ResetPasswordInputs: React.FC = () => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.message || 'Could not send the reset code.');
+        setError(
+          data.message ||
+            (res.status >= 500
+              ? 'The server is not ready yet. Wait a few seconds and try again.'
+              : 'Could not send the reset code.')
+        );
         return;
       }
       setStep('code');
