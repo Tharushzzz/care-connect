@@ -20,6 +20,7 @@ export const Settings: React.FC = () => {
 
   const [notifMessage, setNotifMessage] = useState<string | null>(null);
   const [securityMessage, setSecurityMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const handleToggle = (setting: string, val: boolean, setter: (v: boolean) => void) => {
     setter(val);
@@ -27,7 +28,7 @@ export const Settings: React.FC = () => {
     setTimeout(() => setNotifMessage(null), 3000);
   };
 
-  const handlePasswordChange = (e: React.FormEvent) => {
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       setSecurityMessage({ text: 'All password fields are required.', isError: true });
@@ -37,17 +38,42 @@ export const Settings: React.FC = () => {
       setSecurityMessage({ text: 'New password and confirmation do not match.', isError: true });
       return;
     }
-    if (newPassword.length < 4) {
-      setSecurityMessage({ text: 'Password must be at least 4 characters long.', isError: true });
+    if (newPassword.length < 6) {
+      setSecurityMessage({ text: 'Password must be at least 6 characters long.', isError: true });
       return;
     }
 
-    // Success change password action
-    setSecurityMessage({ text: 'Password successfully changed.', isError: false });
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setTimeout(() => setSecurityMessage(null), 4000);
+    const token = localStorage.getItem('careconnect_token');
+    if (!token) {
+      setSecurityMessage({ text: 'Please log in again to change your password.', isError: true });
+      return;
+    }
+
+    setSavingPassword(true);
+    setSecurityMessage(null);
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSecurityMessage({ text: data.message || 'Could not change password.', isError: true });
+        return;
+      }
+      setSecurityMessage({ text: data.message || 'Password successfully changed.', isError: false });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch {
+      setSecurityMessage({ text: 'Could not reach the server. Try again.', isError: true });
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -246,9 +272,10 @@ export const Settings: React.FC = () => {
 
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#0686CD] hover:bg-[#0071A8] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer inline-flex items-center justify-center mt-2"
+              disabled={savingPassword}
+              className="px-5 py-2.5 bg-[#0686CD] hover:bg-[#0071A8] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer inline-flex items-center justify-center mt-2"
             >
-              Change Password
+              {savingPassword ? 'Changing...' : 'Change Password'}
             </button>
           </form>
         </div>

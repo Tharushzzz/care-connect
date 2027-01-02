@@ -15,21 +15,59 @@ export const CaregiverSettings: React.FC = () => {
   const [marketingEmails, setMarketingEmails] = useState(false);
   const [bookingReminders, setBookingReminders] = useState(true);
 
-  const [currentPassword, setCurrentPassword] = useState('password123');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
   const [showAddPaymentModal, setShowAddPaymentModal] = useState(false);
 
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword) return;
-    setPasswordSuccess(true);
-    setTimeout(() => {
-      setPasswordSuccess(false);
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordMessage({ text: 'All password fields are required.', isError: true });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage({ text: 'New password and confirmation do not match.', isError: true });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordMessage({ text: 'Password must be at least 6 characters long.', isError: true });
+      return;
+    }
+
+    const token = localStorage.getItem('careconnect_token');
+    if (!token) {
+      setPasswordMessage({ text: 'Please log in again to change your password.', isError: true });
+      return;
+    }
+
+    setSavingPassword(true);
+    setPasswordMessage(null);
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPasswordMessage({ text: data.message || 'Could not change password.', isError: true });
+        return;
+      }
+      setPasswordMessage({ text: data.message || 'Password updated successfully!', isError: false });
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    }, 2500);
+    } catch {
+      setPasswordMessage({ text: 'Could not reach the server. Try again.', isError: true });
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -195,19 +233,24 @@ export const CaregiverSettings: React.FC = () => {
             </div>
           </div>
 
-          {passwordSuccess && (
-            <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Password updated successfully!</span>
+          {passwordMessage && (
+            <div
+              className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+                passwordMessage.isError ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              {!passwordMessage.isError && <CheckCircle2 className="w-4 h-4" />}
+              <span>{passwordMessage.text}</span>
             </div>
           )}
 
           <div className="pt-2">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-semibold transition-all shadow-xs cursor-pointer"
+              disabled={savingPassword}
+              className="px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all shadow-xs cursor-pointer"
             >
-              Update Password
+              {savingPassword ? 'Updating...' : 'Update Password'}
             </button>
           </div>
         </form>
