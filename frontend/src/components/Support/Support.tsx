@@ -12,9 +12,11 @@ const Support = () => {
         <div className="lg:text-[20px] md:text-2xl text-sm text-white text-center px-10 md:px-20 font-normal">
             Join thousands of families who trust CareConnect for safe, reliable, and professional caregiving services.
         </div>
-        <div className="flex justify-center items-center md:py-2 px-8 border-2 border-white rounded-3xl shadow-2xl hover:shadow-lg hover:bg-[#0686CD] transition-all ease-in-out cursor-pointer ">
+        <a href="mailto:support@careconnect.com">
+          <div className="flex justify-center items-center md:py-2 px-8 border-2 border-white rounded-3xl shadow-2xl hover:shadow-lg hover:bg-[#0686CD] transition-all ease-in-out cursor-pointer ">
             <span className="md:text-xl text-lg text-white font-medium">Contact Support </span>
-        </div>
+          </div>
+        </a>
         <div className="w-40 h-40 bg-white/10 rounded-full absolute -top-8 -left-8"></div>
         <div className="w-40 h-40 bg-white/10 rounded-full absolute -bottom-8 -right-8 hidden lg:block"></div>
       </div>
